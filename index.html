@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GRID1M</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root[data-theme="dark"] {
+      --bg-app: #090c12;
+      --bg-surface: #101520;
+      --bg-elevated: #171e2e;
+      --bg-hover: #1f293d;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.36);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --glow: 0 0 14px rgba(56, 189, 248, 0.22);
+      --glow-strong: 0 0 22px rgba(56, 189, 248, 0.35);
+      --accent-text: #041926;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --canvas-bg: #06080d;
+      --grid-line: rgba(148, 163, 184, 0.06);
+    }
+
+    :root[data-theme="light"] {
+      --bg-app: #f4f6fa;
+      --bg-surface: #ffffff;
+      --bg-elevated: #eef2f7;
+      --bg-hover: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(2, 132, 199, 0.32);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --glow: 0 0 12px rgba(2, 132, 199, 0.16);
+      --glow-strong: 0 0 18px rgba(2, 132, 199, 0.28);
+      --accent-text: #ffffff;
+      --danger: #e11d48;
+      --success: #059669;
+      --canvas-bg: #f8fafc;
+      --grid-line: rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'IBM Plex Sans Arabic', 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-app);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), var(--bg-app) 65%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .auth-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+      box-shadow: var(--glow-strong);
+    }
+
+    .auth-logo {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 14px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 19px;
+      color: #041926;
+    }
+
+    .google-login-btn {
+      width: 100%;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+
+    .navbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 35;
+      flex-shrink: 0;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-glow {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      color: #05121c;
+    }
+
+    .brand-title strong {
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .inv-badge {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inv-badge strong {
+      font-family: 'Inter', sans-serif;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    .btn.active-tool {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: var(--danger);
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 4px 10px 4px 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 180px;
+    }
+
+    .user-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #041926;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .command-bar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .palette-section {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0;
+      max-width: 100%;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .swatch.selected-swatch {
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.75);
+    }
+
+    .spectrum-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: conic-gradient(from 0deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .coord-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .coord-field {
+      width: 76px;
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 7px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .slider-x-strip {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 4px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .slider-x-strip span {
+      min-width: 70px;
+      text-align: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--text-sub);
+    }
+
+    .slider-x-strip input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .viewport {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: var(--canvas-bg);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .slider-y-strip {
+      width: 36px;
+      background: var(--bg-surface);
+      border-inline-start: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px;
+      font-family: 'Inter', sans-serif;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .slider-y {
+      writing-mode: vertical-lr;
+      direction: ltr;
+      flex: 1;
+      width: 4px;
+      margin: 4px 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .inspector-card {
+      position: absolute;
+      top: 12px;
+      inset-inline-start: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      z-index: 25;
+      min-width: 210px;
+      box-shadow: var(--glow);
+    }
+
+    .timer-tag {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .dock-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 28;
+      min-width: 280px;
+      max-width: 94vw;
+      box-shadow: var(--glow);
+    }
+
+    .mini-levels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      width: 100%;
+    }
+
+    .mini-lvl-btn {
+      padding: 5px 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-lvl-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: var(--glow-strong);
+    }
+
+    .modal-panel h3 { margin: 0 0 6px; font-size: 16px; }
+    .modal-panel p { margin: 0 0 12px; font-size: 12.5px; color: var(--text-sub); line-height: 1.55; }
+
+    .pay-methods-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .pay-method-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .pay-method-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .sv-box {
+      position: relative;
+      width: 100%;
+      height: 150px;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: none;
+      border: 1px solid var(--border-strong);
+      margin-bottom: 10px;
+    }
+
+    .sv-dot {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.75);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .hue-bar {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      appearance: none;
+      background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+      outline: none;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
+    .draft-swatches {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .draft-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+    }
+
+    .draft-swatch.picked-for-replace {
+      border: 2px solid #ffffff;
+    }
+
+    .text-input {
+      width: 100%;
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .level-btn {
+      padding: 9px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .level-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    .summary-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.8;
+      margin: 10px 0;
+    }
+
+    .alert-red {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .modal-buttons button { flex: 1; padding: 9px; text-align: center; }
+
+    /* مقاسات شاشة اللابتوب / سطح المكتب */
+    body.is-desktop .navbar,
+    body.is-desktop .command-bar,
+    body.is-desktop .slider-x-strip {
+      padding-inline: 24px;
+    }
+    body.is-desktop .coord-field { width: 92px; padding: 6px 8px; }
+    body.is-desktop .swatch,
+    body.is-desktop .spectrum-swatch { width: 26px; height: 26px; }
+    body.is-desktop .dock-bar { min-width: 360px; bottom: 22px; }
+    body.is-desktop .slider-y-strip { width: 42px; }
+    body.is-desktop .user-chip { max-width: 240px; }
+
+    /* مقاسات شاشة الهاتف الطولية */
+    body.is-portrait .navbar { padding: 7px 10px; gap: 6px; }
+    body.is-portrait .btn { padding: 5px 9px; font-size: 11.5px; }
+    body.is-portrait .coord-field { width: 62px; padding: 4px 5px; }
+    body.is-portrait .command-bar { padding: 6px 10px; gap: 8px; }
+    body.is-portrait .user-chip { max-width: 135px; }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- استبدل الرابط ومفتاح الـ API الخاصين بمشروعك هنا -->
+  <!-- ========================================================= -->
+  <script>
+    const LINK_HERE = "https://bdlssofgbkjtcuwjaudq.supabase.co";
+    const KEY_HERE  = "sb_publishable_cVfK1IeqXsdvzJ5Pe6UPYQ_ktq9X9Y-";
+    const PAY_GATE_LINK = "";
+    const WELCOME_PIXELS = 10;
+  </script>
+  <!-- ========================================================= -->
+
+  <input type="file" id="galleryPicker" accept="image/*" style="display:none;" />
+
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div class="auth-logo">G1</div>
+      <h2 id="gateTitle" style="margin:0 0 8px; font-size:19px;">GRID1M</h2>
+      <p id="gateDesc" style="margin:0; font-size:13px; color:var(--text-sub); line-height:1.6;">
+        سجّل دخولك بحساب Google للمتابعة والوصول إلى مساحة العمل.
+      </p>
+      <button class="google-login-btn" id="btnGoogleGate">
+        <svg width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.49 12.27c0-.78-.07-1.54-.2-2.27H12v4.51h6.47c-.28 1.5-1.12 2.77-2.39 3.62v3.01h3.86c2.26-2.08 3.55-5.14 3.55-8.87z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.86-3.01c-1.08.72-2.45 1.15-4.08 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1C3.25 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.27c-.24-.72-.38-1.49-.38-2.27s.14-1.55.38-2.27V6.63H1.27C.46 8.24 0 10.06 0 12s.46 3.76 1.27 5.37l4-3.1z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.63l4 3.1c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span id="btnGoogleGateText">المتابعة بحساب Google</span>
+      </button>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="brand-wrap">
+      <div class="logo-glow">G1</div>
+      <div class="brand-title">
+        <strong>GRID1M</strong>
+      </div>
+    </div>
+
+    <div class="inv-badge">
+      <span id="lblUnits">المربعات</span>
+      <strong id="uiInv">0</strong>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-primary" id="btnBuy">شراء مربعات</button>
+      <button class="btn" id="btnAddPhoto">إضافة صورة</button>
+      <button class="btn" id="btnLassoMode">تحديد وحذف</button>
+
+      <div class="user-chip" id="userChip" onclick="openModal('modalAccount')">
+        <div class="user-avatar" id="userAvatarBox">G</div>
+        <span id="userNameLabel"></span>
+      </div>
+
+      <button class="btn" id="btnTheme">صباحي</button>
+    </div>
+  </header>
+
+  <div class="command-bar">
+    <div class="palette-section" id="paletteContainer"></div>
+
+    <div class="coord-nav">
+      <span>X</span>
+      <input type="number" id="inX" class="coord-field" min="1" max="1000000" value="1" />
+      <span>Y</span>
+      <input type="number" id="inY" class="coord-field" min="1" max="1000000" value="1" />
+      <button class="btn" id="btnGo">انتقال</button>
+    </div>
+  </div>
+
+  <div class="slider-x-strip">
+    <span id="lblXCur">1</span>
+    <input type="range" id="rangeX" min="0" max="999999" value="0" />
+    <span id="lblXRem">999,999</span>
+  </div>
+
+  <div class="stage">
+    <div class="viewport" id="boardArea">
+      <canvas id="boardCanvas"></canvas>
+
+      <div class="inspector-card" id="inspectorBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <strong id="inspPos">(1, 1)</strong>
+          <span class="timer-tag" id="inspTime">05:00</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-danger" style="flex:1;" id="inspRemove">حذف المربع</button>
+          <button class="btn" id="inspHide">✕</button>
+        </div>
+      </div>
+
+      <div class="dock-bar" id="lassoBar">
+        <div id="lassoSummary" style="font-size:12px; font-weight:700;">ارسم مساراً حول المربعات</div>
+        <div style="display:flex; gap:8px; width:100%;">
+          <button class="btn btn-danger" style="flex:1;" id="lassoConfirm">تأكيد الحذف</button>
+          <button class="btn" style="flex:1;" id="lassoCancel">رجوع</button>
+        </div>
+      </div>
+
+      <div class="dock-bar" id="stampBar">
+        <div id="stampLabel" style="font-size:12px; font-weight:700;">اسحب الإطار لتحديد المكان</div>
+        <div class="mini-levels" id="stampMiniLevels">
+          <button class="mini-lvl-btn" data-w="8">1</button>
+          <button class="mini-lvl-btn active" data-w="16">2</button>
+          <button class="mini-lvl-btn" data-w="24">3</button>
+          <button class="mini-lvl-btn" data-w="36">4</button>
+          <button class="mini-lvl-btn" data-w="52">5</button>
+        </div>
+        <div style="display:flex; gap:8px; width:100%;">
+          <button class="btn btn-primary" style="flex:1;" id="pConfirm">✓</button>
+          <button class="btn btn-danger" style="flex:1;" id="pCancel">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="slider-y-strip">
+      <span id="lblYCur">1</span>
+      <input type="range" id="rangeY" class="slider-y" min="0" max="999999" value="0" />
+      <span id="lblYRem">999K</span>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBuy">
+    <div class="modal-panel">
+      <h3 id="buyTitle">شراء مربعات إضافية</h3>
+      <p id="buyDesc">اختر وسيلة الدفع وعدد المربعات المطلوبة:</p>
+
+      <div class="pay-methods-grid" id="payMethodsGrid">
+        <button class="pay-method-btn active" data-method="card" id="payMethodCard">بطاقة بنكية</button>
+        <button class="pay-method-btn" data-method="wallet" id="payMethodWallet">محفظة رقمية</button>
+        <button class="pay-method-btn" data-method="bank" id="payMethodBank">تحويل بنكي</button>
+      </div>
+
+      <input type="number" id="buyInput" class="text-input" min="1" max="1000000000" value="10" />
+
+      <div class="summary-card">
+        <div><span id="buyLblCount">عدد المربعات:</span> <strong id="buyCountTxt">10</strong></div>
+        <div><span id="buyLblTotal">المبلغ الإجمالي:</span> <strong id="buyPriceTxt" style="color:var(--accent);">$10.00</strong></div>
+        <div id="buyLedgerNote">يُعتمد الرصيد عبر بوابة الدفع والسجل الآمن</div>
+      </div>
+
+      <div class="modal-buttons">
+        <button class="btn btn-primary" id="confirmBuyBtn">متابعة للدفع</button>
+        <button class="btn" id="btnCancelBuy" onclick="closeModal('modalBuy')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalSpectrum">
+    <div class="modal-panel">
+      <h3 id="specTitle">تخصيص درجة اللون</h3>
+      <p id="specDesc">اختر الدرجة من الطيف ثم انقر على أحد المربعات لتبديله:</p>
+      <div class="sv-box" id="svBox">
+        <div class="sv-dot" id="svDot"></div>
+      </div>
+      <input type="range" id="hueSlider" class="hue-bar" min="0" max="360" value="140" />
+      <div style="display:flex; align-items:center; justify-content:space-between; font-size:12px;">
+        <span id="specCurrentRowLbl">الألوان الحالية:</span>
+        <span id="pickedHexLabel" style="font-family:'Inter',sans-serif; font-weight:700; color:var(--accent);"></span>
+      </div>
+      <div class="draft-swatches" id="draftSwatchesRow"></div>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" id="btnSaveSpectrum">حفظ</button>
+        <button class="btn" id="btnCancelSpectrum">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalAccount">
+    <div class="modal-panel">
+      <h3 id="accTitle">الحساب</h3>
+      <div class="summary-card">
+        <div><span id="accLblName">الاسم:</span> <strong id="accFullName"></strong></div>
+        <div><span id="accLblEmail">البريد:</span> <strong id="accEmail"></strong></div>
+        <div><span id="accLblInv">المربعات:</span> <strong id="accInv"></strong></div>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn btn-danger" id="btnSignOut">تسجيل الخروج</button>
+        <button class="btn" id="btnCloseAccount" onclick="closeModal('modalAccount')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalPhotoLevels">
+    <div class="modal-panel">
+      <h3 id="photoTitle">مستوى وضوح الصورة (1 إلى 5)</h3>
+      <p id="photoDesc">اختر مستوى التفاصيل المناسب قبل تحديد المكان:</p>
+      <div class="levels-grid">
+        <button class="level-btn" data-w="8">1</button>
+        <button class="level-btn active" data-w="16">2</button>
+        <button class="level-btn" data-w="24">3</button>
+        <button class="level-btn" data-w="36">4</button>
+        <button class="level-btn" data-w="52">5</button>
+      </div>
+      <div class="summary-card">
+        <div><span id="photoLblDims">الأبعاد:</span> <strong id="photoDims">16 × 16</strong></div>
+        <div><span id="photoLblHave">المتوفر:</span> <strong id="photoHave">0</strong></div>
+        <div><span id="photoLblReq">المطلوب:</span> <strong id="photoReq">0</strong></div>
+        <div id="photoShortageRow" style="display:none;">
+          <span class="alert-red"><span id="photoLblMiss">النقص:</span> <span id="photoMiss">0</span> — $<span id="photoMissPrice">0</span></span>
+        </div>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" id="btnBuyShortageDirect" style="display:none;">شراء النقص</button>
+        <button class="btn btn-primary" id="btnShowFrame">تحديد المكان</button>
+        <button class="btn" id="btnCancelPhotoModal">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="workCanvas" style="display:none;"></canvas>
+
+  <script>
+    (() => {
+      const I18N = {
+        ar: {
+          dir: 'rtl',
+          gateTitle: 'GRID1M',
+          gateDesc: 'سجّل دخولك بحساب Google للمتابعة والوصول إلى مساحة العمل.',
+          googleBtn: 'المتابعة بحساب Google',
+          units: 'المربعات',
+          buy: 'شراء مربعات',
+          addPhoto: 'إضافة صورة',
+          lasso: 'تحديد وحذف',
+          go: 'انتقال',
+          lightMode: 'صباحي',
+          darkMode: 'ليلي',
+          removeCell: 'حذف المربع',
+          lassoPrompt: 'ارسم مساراً حول المربعات',
+          lassoConfirm: 'تأكيد الحذف',
+          lassoCancel: 'رجوع',
+          stampPrompt: 'اسحب الإطار لتحديد المكان',
+          buyTitle: 'شراء مربعات إضافية',
+          buyDesc: 'اختر وسيلة الدفع وعدد المربعات المطلوبة:',
+          payCard: 'بطاقة بنكية',
+          payWallet: 'محفظة رقمية',
+          payBank: 'تحويل بنكي',
+          buyCount: 'عدد المربعات:',
+          buyTotal: 'المبلغ الإجمالي:',
+          buyLedger: 'يُعتمد الرصيد عبر بوابة الدفع والسجل الآمن',
+          buyContinue: 'متابعة للدفع',
+          cancel: 'إلغاء',
+          close: 'إغلاق',
+          specTitle: 'تخصيص درجة اللون',
+          specDesc: 'اختر الدرجة من الطيف ثم انقر على أحد المربعات لتبديله:',
+          specCurrentRow: 'الألوان الحالية:',
+          save: 'حفظ',
+          accTitle: 'الحساب',
+          accName: 'الاسم:',
+          accEmail: 'البريد:',
+          accInv: 'المربعات:',
+          signOut: 'تسجيل الخروج',
+          photoTitle: 'مستوى وضوح الصورة (1 إلى 5)',
+          photoDesc: 'اختر مستوى التفاصيل المناسب قبل تحديد المكان:',
+          photoDims: 'الأبعاد:',
+          photoHave: 'المتوفر:',
+          photoReq: 'المطلوب:',
+          photoMiss: 'النقص:',
+          buyShortage: 'شراء النقص',
+          showFrame: 'تحديد المكان',
+          defaultUser: 'مستخدم',
+          missingKeys: 'يرجى وضع رابط المشروع ومفتاح API الصحيح في أعلى الكود.',
+          invalidInt: 'أدخل رقماً صحيحاً موجباً.',
+          payGatewayRequired: 'لإتمام الدفع الفعلي، اربط PAY_GATE_LINK ببوابة دفع مع التحقق من السداد.',
+          lockedCell: (x, y) => `المربع (${x}, ${y}) محجوز ومثبّت.`,
+          invalidRange: 'أدخل رقماً بين 1 و 1,000,000',
+          lassoIdle: 'اسحب لتحديد مساحة حول المربعات',
+          lassoResult: (del, lock) => `قابل للحذف: ${del} | محمي: ${lock}`,
+          stampConflict: (n) => `تعارض في ${n} مربع — اسحب الإطار لمكان فارغ`,
+          stampReady: (n) => `مربعات الصورة: ${n} — اسحب الإطار لتحديد المكان`
+        },
+        en: {
+          dir: 'ltr',
+          gateTitle: 'GRID1M',
+          gateDesc: 'Sign in with Google to continue and access your workspace.',
+          googleBtn: 'Continue with Google',
+          units: 'Units',
+          buy: 'Buy Units',
+          addPhoto: 'Add Image',
+          lasso: 'Select & Delete',
+          go: 'Go',
+          lightMode: 'Light',
+          darkMode: 'Dark',
+          removeCell: 'Delete Unit',
+          lassoPrompt: 'Draw a path around units',
+          lassoConfirm: 'Confirm Delete',
+          lassoCancel: 'Back',
+          stampPrompt: 'Drag the frame to position',
+          buyTitle: 'Buy Additional Units',
+          buyDesc: 'Choose a payment method and unit quantity:',
+          payCard: 'Bank Card',
+          payWallet: 'Digital Wallet',
+          payBank: 'Bank Transfer',
+          buyCount: 'Units:',
+          buyTotal: 'Total Amount:',
+          buyLedger: 'Balance is credited via payment gateway and secure ledger',
+          buyContinue: 'Continue to Payment',
+          cancel: 'Cancel',
+          close: 'Close',
+          specTitle: 'Customize Color Shade',
+          specDesc: 'Pick a shade from the spectrum, then tap a swatch to replace:',
+          specCurrentRow: 'Current Swatches:',
+          save: 'Save',
+          accTitle: 'Account',
+          accName: 'Name:',
+          accEmail: 'Email:',
+          accInv: 'Units:',
+          signOut: 'Sign Out',
+          photoTitle: 'Image Detail Level (1 to 5)',
+          photoDesc: 'Select detail level before positioning:',
+          photoDims: 'Dimensions:',
+          photoHave: 'Available:',
+          photoReq: 'Required:',
+          photoMiss: 'Shortage:',
+          buyShortage: 'Buy Shortage',
+          showFrame: 'Position Frame',
+          defaultUser: 'User',
+          missingKeys: 'Please set your project URL and API key at the top of the code.',
+          invalidInt: 'Enter a valid positive integer.',
+          payGatewayRequired: 'To process real payments, connect PAY_GATE_LINK to a payment gateway with payment verification.',
+          lockedCell: (x, y) => `Unit (${x}, ${y}) is occupied and locked.`,
+          invalidRange: 'Enter a number between 1 and 1,000,000',
+          lassoIdle: 'Drag to select an area around units',
+          lassoResult: (del, lock) => `Deletable: ${del} | Locked: ${lock}`,
+          stampConflict: (n) => `Conflict on ${n} units — drag frame to a free spot`,
+          stampReady: (n) => `Image units: ${n} — drag frame to position`
+        },
+        zh: {
+          dir: 'ltr',
+          gateTitle: 'GRID1M',
+          gateDesc: '使用 Google 账号登录以继续访问工作区。',
+          googleBtn: '使用 Google 账号继续',
+          units: '方格',
+          buy: '购买方格',
+          addPhoto: '添加图片',
+          lasso: '框选删除',
+          go: '前往',
+          lightMode: '浅色',
+          darkMode: '深色',
+          removeCell: '删除方格',
+          lassoPrompt: '圈选要删除的方格',
+          lassoConfirm: '确认删除',
+          lassoCancel: '返回',
+          stampPrompt: '拖动选框确定位置',
+          buyTitle: '购买更多方格',
+          buyDesc: '选择支付方式和所需方格数量：',
+          payCard: '银行卡',
+          payWallet: '电子钱包',
+          payBank: '银行转账',
+          buyCount: '方格数量：',
+          buyTotal: '合计金额：',
+          buyLedger: '余额将通过支付网关和安全账本确认入账',
+          buyContinue: '继续支付',
+          cancel: '取消',
+          close: '关闭',
+          specTitle: '自定义颜色明度',
+          specDesc: '在色谱中选择色调，然后点击下方色块进行替换：',
+          specCurrentRow: '当前色块：',
+          save: '保存',
+          accTitle: '账号信息',
+          accName: '姓名：',
+          accEmail: '邮箱：',
+          accInv: '方格余额：',
+          signOut: '退出登录',
+          photoTitle: '图片清晰度级别 (1 至 5)',
+          photoDesc: '放置前请选择所需的细节级别：',
+          photoDims: '尺寸：',
+          photoHave: '当前拥有：',
+          photoReq: '所需数量：',
+          photoMiss: '缺少数量：',
+          buyShortage: '购买缺少部分',
+          showFrame: '定位选框',
+          defaultUser: '用户',
+          missingKeys: '请在代码顶部填入正确的项目链接和 API 密钥。',
+          invalidInt: '请输入有效的正整数。',
+          payGatewayRequired: '如需真实支付，请将 PAY_GATE_LINK 接入支付网关并在支付确认后更新余额。',
+          lockedCell: (x, y) => `方格 (${x}, ${y}) 已被占用并锁定。`,
+          invalidRange: '请输入 1 到 1,000,000 之间的数字',
+          lassoIdle: '拖动以框选方格区域',
+          lassoResult: (del, lock) => `可删除：${del} | 已锁定：${lock}`,
+          stampConflict: (n) => `有 ${n} 个方格冲突 — 请将选框拖至空白处`,
+          stampReady: (n) => `图片方格数：${n} — 拖动选框定位`
+        }
+      };
+
+      function detectBrowserLang() {
+        const navLang = (navigator.language || navigator.userLanguage || 'ar').toLowerCase();
+        if (navLang.startsWith('zh')) return 'zh';
+        if (navLang.startsWith('ar')) return 'ar';
+        return 'en';
+      }
+
+      const currentLang = detectBrowserLang();
+      const t = I18N[currentLang];
+
+      function applyBrowserLanguage() {
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = t.dir;
+
+        document.getElementById('gateTitle').textContent = t.gateTitle;
+        document.getElementById('gateDesc').textContent = t.gateDesc;
+        document.getElementById('btnGoogleGateText').textContent = t.googleBtn;
+        document.getElementById('lblUnits').textContent = t.units;
+        document.getElementById('btnBuy').textContent = t.buy;
+        document.getElementById('btnAddPhoto').textContent = t.addPhoto;
+        document.getElementById('btnLassoMode').textContent = t.lasso;
+        document.getElementById('btnGo').textContent = t.go;
+
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        document.getElementById('btnTheme').textContent = isDark ? t.lightMode : t.darkMode;
+
+        document.getElementById('inspRemove').textContent = t.removeCell;
+        document.getElementById('lassoSummary').textContent = t.lassoPrompt;
+        document.getElementById('lassoConfirm').textContent = t.lassoConfirm;
+        document.getElementById('lassoCancel').textContent = t.lassoCancel;
+        document.getElementById('stampLabel').textContent = t.stampPrompt;
+
+        document.getElementById('buyTitle').textContent = t.buyTitle;
+        document.getElementById('buyDesc').textContent = t.buyDesc;
+        document.getElementById('payMethodCard').textContent = t.payCard;
+        document.getElementById('payMethodWallet').textContent = t.payWallet;
+        document.getElementById('payMethodBank').textContent = t.payBank;
+        document.getElementById('buyLblCount').textContent = t.buyCount;
+        document.getElementById('buyLblTotal').textContent = t.buyTotal;
+        document.getElementById('buyLedgerNote').textContent = t.buyLedger;
+        document.getElementById('confirmBuyBtn').textContent = t.buyContinue;
+        document.getElementById('btnCancelBuy').textContent = t.cancel;
+
+        document.getElementById('specTitle').textContent = t.specTitle;
+        document.getElementById('specDesc').textContent = t.specDesc;
+        document.getElementById('specCurrentRowLbl').textContent = t.specCurrentRow;
+        document.getElementById('btnSaveSpectrum').textContent = t.save;
+        document.getElementById('btnCancelSpectrum').textContent = t.cancel;
+
+        document.getElementById('accTitle').textContent = t.accTitle;
+        document.getElementById('accLblName').textContent = t.accName;
+        document.getElementById('accLblEmail').textContent = t.accEmail;
+        document.getElementById('accLblInv').textContent = t.accInv;
+        document.getElementById('btnSignOut').textContent = t.signOut;
+        document.getElementById('btnCloseAccount').textContent = t.close;
+
+        document.getElementById('photoTitle').textContent = t.photoTitle;
+        document.getElementById('photoDesc').textContent = t.photoDesc;
+        document.getElementById('photoLblDims').textContent = t.photoDims;
+        document.getElementById('photoLblHave').textContent = t.photoHave;
+        document.getElementById('photoLblReq').textContent = t.photoReq;
+        document.getElementById('photoLblMiss').textContent = t.photoMiss;
+        document.getElementById('btnBuyShortageDirect').textContent = t.buyShortage;
+        document.getElementById('btnShowFrame').textContent = t.showFrame;
+        document.getElementById('btnCancelPhotoModal').textContent = t.cancel;
+      }
+
+      const hasCloudKeys =
+        typeof LINK_HERE === 'string' &&
+        LINK_HERE.startsWith('http') &&
+        !LINK_HERE.includes('XXXX') &&
+        typeof KEY_HERE === 'string' &&
+        KEY_HERE.length > 20 &&
+        !KEY_HERE.includes('XXXX');
+
+      const sb = hasCloudKeys ? window.supabase.createClient(LINK_HERE, KEY_HERE) : null;
+
+      const GRID_LIMIT = 1000000;
+      const FIVE_MIN = 5 * 60 * 1000;
+      const PALETTE_KEY = 'grid1m_palette_v3';
+
+      const defaultPalette = ['#ef4444', '#f97316', '#eab308', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ffffff'];
+      let paletteColors = JSON.parse(localStorage.getItem(PALETTE_KEY) || 'null') || [...defaultPalette];
+      let draftPalette = [...paletteColors];
+      let draftSlotIndex = 0;
+
+      let hueVal = 140;
+      let satVal = 0.85;
+      let valVal = 0.45;
+      let draggingSV = false;
+
+      const state = { inventory: 0, cells: {} };
+      let currentUser = null;
+      let selectedPayMethod = 'card';
+
+      let camX = 0;
+      let camY = 0;
+      let cellPx = 18;
+      let curColor = paletteColors[0];
+      let activeCellKey = null;
+
+      let chosenImg = null;
+      let chosenWidth = 16;
+      let frameMeta = null;
+      let frameModeActive = false;
+      let draggingFrame = false;
+      let stampAnchor = { x: 4, y: 4 };
+
+      let lassoActive = false;
+      let lassoDrawing = false;
+      let lassoScreenPts = [];
+      let lassoDeletableKeys = [];
+      let lassoLockedCount = 0;
+
+      const canvas = document.getElementById('boardCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const boardArea = document.getElementById('boardArea');
+
+      function validInt(v, max = 1000000000) {
+        const n = Number(v);
+        if (!Number.isSafeInteger(n) || n < 1 || n > max) return null;
+        return n;
+      }
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function detectViewportProfile() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const prevProfile = document.body.classList.contains('is-desktop') ? 'desktop' : 'other';
+        document.body.classList.remove('is-desktop', 'is-portrait');
+        if (vw >= 960 && vw > vh) {
+          document.body.classList.add('is-desktop');
+          if (prevProfile !== 'desktop' && cellPx === 18) cellPx = 22;
+        } else if (vh >= vw) {
+          document.body.classList.add('is-portrait');
+          if (prevProfile === 'desktop' && cellPx === 22) cellPx = 18;
+        }
+      }
+
+      function renderPaletteBar() {
+        const container = document.getElementById('paletteContainer');
+        container.innerHTML = '';
+
+        paletteColors.forEach((hex) => {
+          const sw = document.createElement('div');
+          sw.className = 'swatch' + (curColor.toLowerCase() === hex.toLowerCase() ? ' selected-swatch' : '');
+          sw.style.background = hex;
+          sw.onclick = () => {
+            curColor = hex;
+            renderPaletteBar();
+          };
+          container.appendChild(sw);
+        });
+
+        const specBtn = document.createElement('div');
+        specBtn.className = 'spectrum-swatch';
+        specBtn.onclick = openSpectrumEditor;
+        container.appendChild(specBtn);
+      }
+
+      function hsvToHex(h, s, v) {
+        const c = v * s;
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = v - c;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      }
+
+      function updateSpectrumVisuals() {
+        const svBox = document.getElementById('svBox');
+        const svDot = document.getElementById('svDot');
+        const pureHue = hsvToHex(hueVal, 1, 1);
+        svBox.style.background = `linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, ${pureHue})`;
+        svDot.style.left = `${satVal * 100}%`;
+        svDot.style.top = `${(1 - valVal) * 100}%`;
+
+        const currentPicked = hsvToHex(hueVal, satVal, valVal);
+        svDot.style.background = currentPicked;
+        document.getElementById('pickedHexLabel').textContent = currentPicked.toUpperCase();
+
+        const row = document.getElementById('draftSwatchesRow');
+        row.innerHTML = '';
+        draftPalette.forEach((hex, idx) => {
+          const d = document.createElement('div');
+          d.className = 'draft-swatch' + (idx === draftSlotIndex ? ' picked-for-replace' : '');
+          d.style.background = hex;
+          d.onclick = () => {
+            draftSlotIndex = idx;
+            draftPalette[idx] = currentPicked;
+            updateSpectrumVisuals();
+          };
+          row.appendChild(d);
+        });
+      }
+
+      function openSpectrumEditor() {
+        draftPalette = [...paletteColors];
+        draftSlotIndex = 0;
+        draftPalette[0] = hsvToHex(hueVal, satVal, valVal);
+        document.getElementById('hueSlider').value = hueVal;
+        updateSpectrumVisuals();
+        openModal('modalSpectrum');
+      }
+
+      const svBoxEl = document.getElementById('svBox');
+      function updateSVFromPointer(clientX, clientY) {
+        const r = svBoxEl.getBoundingClientRect();
+        satVal = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+        valVal = 1 - Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+        draftPalette[draftSlotIndex] = hsvToHex(hueVal, satVal, valVal);
+        updateSpectrumVisuals();
+      }
+
+      svBoxEl.addEventListener('pointerdown', (e) => {
+        svBoxEl.setPointerCapture(e.pointerId);
+        draggingSV = true;
+        updateSVFromPointer(e.clientX, e.clientY);
+      });
+      svBoxEl.addEventListener('pointermove', (e) => {
+        if (!draggingSV) return;
+        updateSVFromPointer(e.clientX, e.clientY);
+      });
+      svBoxEl.addEventListener('pointerup', () => { draggingSV = false; });
+
+      document.getElementById('hueSlider').addEventListener('input', (e) => {
+        hueVal = Number(e.target.value);
+        draftPalette[draftSlotIndex] = hsvToHex(hueVal, satVal, valVal);
+        updateSpectrumVisuals();
+      });
+
+      document.getElementById('btnSaveSpectrum').onclick = () => {
+        paletteColors = [...draftPalette];
+        curColor = paletteColors[draftSlotIndex];
+        localStorage.setItem(PALETTE_KEY, JSON.stringify(paletteColors));
+        renderPaletteBar();
+        closeModal('modalSpectrum');
+      };
+
+      document.getElementById('btnCancelSpectrum').onclick = () => closeModal('modalSpectrum');
+
+      async function triggerGoogleLogin() {
+        if (!sb) {
+          alert(t.missingKeys);
+          return;
+        }
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: window.location.origin + window.location.pathname,
+            queryParams: { prompt: 'select_account' }
+          }
+        });
+        if (error) alert(error.message);
+      }
+
+      document.getElementById('btnGoogleGate').onclick = triggerGoogleLogin;
+
+      function applyUserHeader(user) {
+        const gate = document.getElementById('authGate');
+        if (!user) {
+          gate.style.display = 'flex';
+          return;
+        }
+        gate.style.display = 'none';
+        const fullName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || t.defaultUser;
+        const avatarUrl = user.user_metadata?.avatar_url;
+
+        document.getElementById('userNameLabel').textContent = fullName;
+        document.getElementById('accFullName').textContent = fullName;
+        document.getElementById('accEmail').textContent = user.email || '';
+
+        const avatarBox = document.getElementById('userAvatarBox');
+        if (avatarUrl) {
+          avatarBox.innerHTML = `<img src="${avatarUrl}" alt="" />`;
+        } else {
+          avatarBox.textContent = fullName.trim()[0]?.toUpperCase() || 'G';
+        }
+      }
+
+      async function initCloudSync() {
+        if (!sb) return;
+
+        sb.auth.onAuthStateChange(async (_event, session) => {
+          if (session?.user) {
+            await onUserAuthenticated(session.user);
+          } else {
+            currentUser = null;
+            applyUserHeader(null);
+          }
+        });
+
+        const { data: { session } } = await sb.auth.getSession();
+        if (session?.user) {
+          await onUserAuthenticated(session.user);
+        } else {
+          applyUserHeader(null);
+        }
+
+        sb.channel('public:realtime_sync')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'board_cells' }, (payload) => {
+            if (payload.eventType === 'DELETE') {
+              delete state.cells[payload.old.coord_key];
+            } else if (payload.new) {
+              const row = payload.new;
+              state.cells[row.coord_key] = {
+                c: row.color,
+                o: currentUser && row.owner_id === currentUser.id ? 'me' : 'other',
+                exp: Number(row.expires_at)
+              };
+            }
+            render();
+          })
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
+            if (currentUser && payload.new.id === currentUser.id) {
+              state.inventory = Number(payload.new.inventory);
+              updateInventoryUI();
+            }
+          })
+          .subscribe();
+      }
+
+      async function fetchCloudBoard() {
+        if (!sb) return;
+        const { data, error } = await sb.from('board_cells').select('*').limit(50000);
+        if (!error && data) {
+          const map = {};
+          for (const row of data) {
+            map[row.coord_key] = {
+              c: row.color,
+              o: currentUser && row.owner_id === currentUser.id ? 'me' : 'other',
+              exp: Number(row.expires_at)
+            };
+          }
+          state.cells = map;
+          render();
+        }
+      }
+
+      async function onUserAuthenticated(user) {
+        currentUser = user;
+        applyUserHeader(user);
+        if (!sb) return;
+
+        const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
+        const { data: prof } = await sb.from('profiles').select('inventory').eq('id', user.id).single();
+        if (prof) {
+          state.inventory = Number(prof.inventory);
+        } else {
+          await sb.from('profiles').insert({
+            id: user.id,
+            email: user.email,
+            full_name: fullName,
+            inventory: WELCOME_PIXELS
+          });
+          state.inventory = WELCOME_PIXELS;
+        }
+        await fetchCloudBoard();
+        updateInventoryUI();
+      }
+
+      function updateInventoryUI() {
+        document.getElementById('uiInv').textContent = state.inventory.toLocaleString();
+        document.getElementById('accInv').textContent = state.inventory.toLocaleString();
+      }
+
+      async function syncInventoryToCloud() {
+        updateInventoryUI();
+        if (!sb || !currentUser) return;
+        await sb.from('profiles').update({ inventory: state.inventory }).eq('id', currentUser.id);
+      }
+
+      async function upsertCloudCells(rows) {
+        if (!sb || !currentUser || rows.length === 0) return;
+        await sb.from('board_cells').upsert(rows);
+      }
+
+      async function deleteCloudCells(keys) {
+        if (!sb || !currentUser || keys.length === 0) return;
+        await sb.from('board_cells').delete().in('coord_key', keys);
+      }
+
+      document.getElementById('btnSignOut').onclick = async () => {
+        if (sb) await sb.auth.signOut();
+        currentUser = null;
+        closeModal('modalAccount');
+        applyUserHeader(null);
+      };
+
+      document.querySelectorAll('.pay-method-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.pay-method-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedPayMethod = btn.dataset.method;
+        };
+      });
+
+      const buyInput = document.getElementById('buyInput');
+      buyInput.addEventListener('input', () => {
+        const q = validInt(buyInput.value) || 0;
+        document.getElementById('buyCountTxt').textContent = q.toLocaleString();
+        document.getElementById('buyPriceTxt').textContent = `$${q.toLocaleString()}.00`;
+      });
+
+      document.getElementById('confirmBuyBtn').onclick = async () => {
+        if (!currentUser) return triggerGoogleLogin();
+        const q = validInt(buyInput.value);
+        if (!q) return alert(t.invalidInt);
+
+        if (PAY_GATE_LINK) {
+          const url = new URL(PAY_GATE_LINK);
+          url.searchParams.set('uid', currentUser.id);
+          url.searchParams.set('squares', String(q));
+          url.searchParams.set('method', selectedPayMethod);
+          window.location.href = url.toString();
+          return;
+        }
+
+        alert(t.payGatewayRequired);
+      };
+
+      function resize() {
+        detectViewportProfile();
+        const dpr = window.devicePixelRatio || 1;
+        const r = boardArea.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(r.width * dpr));
+        canvas.height = Math.max(1, Math.floor(r.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+      window.addEventListener('resize', resize);
+
+      function updateSliderCornerLabels() {
+        const curX = Math.floor(camX) + 1;
+        const remX = Math.max(0, GRID_LIMIT - curX);
+        document.getElementById('lblXCur').textContent = curX.toLocaleString();
+        document.getElementById('lblXRem').textContent = remX.toLocaleString();
+
+        const curY = Math.floor(camY) + 1;
+        const remY = Math.max(0, GRID_LIMIT - curY);
+        document.getElementById('lblYCur').textContent = curY >= 1000 ? `${Math.floor(curY / 1000)}K` : curY;
+        document.getElementById('lblYRem').textContent = remY >= 1000 ? `${Math.floor(remY / 1000)}K` : remY;
+      }
+
+      function render() {
+        const w = boardArea.clientWidth;
+        const h = boardArea.clientHeight;
+        ctx.fillStyle = cssVar('--canvas-bg');
+        ctx.fillRect(0, 0, w, h);
+
+        const cols = Math.ceil(w / cellPx) + 1;
+        const rows = Math.ceil(h / cellPx) + 1;
+        const sx = Math.max(0, Math.floor(camX));
+        const sy = Math.max(0, Math.floor(camY));
+        const ex = Math.min(GRID_LIMIT, sx + cols);
+        const ey = Math.min(GRID_LIMIT, sy + rows);
+
+        const ox = -(camX - sx) * cellPx;
+        const oy = -(camY - sy) * cellPx;
+
+        if (cellPx >= 6) {
+          ctx.strokeStyle = cssVar('--grid-line');
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = sx; x <= ex; x++) {
+            const px = Math.floor(ox + (x - sx) * cellPx) + 0.5;
+            ctx.moveTo(px, 0);
+            ctx.lineTo(px, h);
+          }
+          for (let y = sy; y <= ey; y++) {
+            const py = Math.floor(oy + (y - sy) * cellPx) + 0.5;
+            ctx.moveTo(0, py);
+            ctx.lineTo(w, py);
+          }
+          ctx.stroke();
+        }
+
+        for (let y = sy; y < ey; y++) {
+          for (let x = sx; x < ex; x++) {
+            const k = `${x},${y}`;
+            const item = state.cells[k];
+            if (!item) continue;
+            const px = Math.floor(ox + (x - sx) * cellPx);
+            const py = Math.floor(oy + (y - sy) * cellPx);
+            const nextPx = Math.floor(ox + (x + 1 - sx) * cellPx);
+            const nextPy = Math.floor(oy + (y + 1 - sy) * cellPx);
+            ctx.fillStyle = item.c;
+            ctx.fillRect(px, py, nextPx - px, nextPy - py);
+          }
+        }
+
+        if (lassoDeletableKeys.length > 0) {
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 1.5;
+          for (const k of lassoDeletableKeys) {
+            const [lx, ly] = k.split(',').map(Number);
+            if (lx >= sx && lx < ex && ly >= sy && ly < ey) {
+              const px = Math.floor(ox + (lx - sx) * cellPx);
+              const py = Math.floor(oy + (ly - sy) * cellPx);
+              ctx.strokeRect(px + 1, py + 1, Math.max(1, cellPx - 2), Math.max(1, cellPx - 2));
+            }
+          }
+        }
+
+        if (activeCellKey && state.cells[activeCellKey]) {
+          const [ax, ay] = activeCellKey.split(',').map(Number);
+          if (ax >= sx && ax < ex && ay >= sy && ay < ey) {
+            const px = Math.floor(ox + (ax - sx) * cellPx);
+            const py = Math.floor(oy + (ay - sy) * cellPx);
+            ctx.save();
+            ctx.strokeStyle = cssVar('--accent');
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 1, py + 1, cellPx - 2, cellPx - 2);
+            ctx.restore();
+          }
+        }
+
+        if (frameModeActive && frameMeta) {
+          let bad = 0;
+          for (const p of frameMeta.pixels) {
+            const tx = stampAnchor.x + p.dx;
+            const ty = stampAnchor.y + p.dy;
+            if (tx < 0 || tx >= GRID_LIMIT || ty < 0 || ty >= GRID_LIMIT || Boolean(state.cells[`${tx},${ty}`])) {
+              bad++;
+            }
+          }
+
+          const fx = Math.floor(ox + (stampAnchor.x - sx) * cellPx);
+          const fy = Math.floor(oy + (stampAnchor.y - sy) * cellPx);
+          const fw = frameMeta.w * cellPx;
+          const fh = frameMeta.h * cellPx;
+
+          ctx.save();
+          ctx.fillStyle = bad > 0 ? 'rgba(244, 63, 94, 0.14)' : 'rgba(56, 189, 248, 0.14)';
+          ctx.fillRect(fx, fy, fw, fh);
+          ctx.strokeStyle = bad > 0 ? '#f43f5e' : cssVar('--accent');
+          ctx.lineWidth = 2;
+          ctx.strokeRect(fx + 1, fy + 1, Math.max(2, fw - 2), Math.max(2, fh - 2));
+          ctx.restore();
+
+          const centerX = fx + fw / 2;
+          const centerY = fy + fh / 2;
+          const label = `${frameMeta.w}×${frameMeta.h} (${stampAnchor.x + 1},${stampAnchor.y + 1})`;
+          ctx.font = 'bold 11px Inter, system-ui, sans-serif';
+          const tw = ctx.measureText(label).width + 12;
+          ctx.fillStyle = 'rgba(8, 10, 15, 0.9)';
+          ctx.fillRect(centerX - tw / 2, centerY - 10, tw, 20);
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, centerX, centerY);
+
+          updateStampStatus(bad);
+        }
+
+        if (lassoScreenPts.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(lassoScreenPts[0].x, lassoScreenPts[0].y);
+          for (let i = 1; i < lassoScreenPts.length; i++) {
+            ctx.lineTo(lassoScreenPts[i].x, lassoScreenPts[i].y);
+          }
+          if (!lassoDrawing) ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        document.getElementById('rangeX').value = Math.floor(camX);
+        document.getElementById('rangeY').value = Math.floor(camY);
+        updateSliderCornerLabels();
+      }
+
+      const pointers = new Map();
+      let lastPinchDist = null;
+      let lastSinglePt = null;
+      let didDrag = false;
+
+      function isPointerInsideFrame(sx, sy) {
+        if (!frameModeActive || !frameMeta) return false;
+        const fx = (stampAnchor.x - camX) * cellPx;
+        const fy = (stampAnchor.y - camY) * cellPx;
+        const fw = frameMeta.w * cellPx;
+        const fh = frameMeta.h * cellPx;
+        return sx >= fx - 14 && sx <= fx + fw + 14 && sy >= fy - 14 && sy <= fy + fh + 14;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        didDrag = false;
+
+        if (pointers.size === 1) {
+          const rect = boardArea.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          lastSinglePt = { x: e.clientX, y: e.clientY };
+
+          if (frameModeActive && isPointerInsideFrame(sx, sy)) {
+            draggingFrame = true;
+            return;
+          }
+
+          if (lassoActive) {
+            lassoDrawing = true;
+            lassoScreenPts = [{ x: sx, y: sy }];
+            lassoDeletableKeys = [];
+            lassoLockedCount = 0;
+            render();
+          }
+        } else if (pointers.size === 2) {
+          lassoDrawing = false;
+          draggingFrame = false;
+          const pts = [...pointers.values()];
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 2) {
+          const pts = [...pointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist && dist > 10) {
+            const ratio = dist / lastPinchDist;
+            const nextSize = Math.round(cellPx * ratio);
+            if (nextSize !== cellPx && nextSize >= 2 && nextSize <= 48) {
+              cellPx = nextSize;
+              lastPinchDist = dist;
+              render();
+            }
+          }
+          return;
+        }
+
+        if (pointers.size === 1) {
+          const rect = boardArea.getBoundingClientRect();
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+
+          if (draggingFrame && frameModeActive) {
+            didDrag = true;
+            const gx = Math.floor(camX + sx / cellPx);
+            const gy = Math.floor(camY + sy / cellPx);
+            stampAnchor.x = Math.max(0, Math.min(GRID_LIMIT - 1, gx));
+            stampAnchor.y = Math.max(0, Math.min(GRID_LIMIT - 1, gy));
+            render();
+            return;
+          }
+
+          if (lassoActive && lassoDrawing) {
+            didDrag = true;
+            lassoScreenPts.push({ x: sx, y: sy });
+            render();
+            return;
+          }
+
+          if (lastSinglePt) {
+            const dx = e.clientX - lastSinglePt.x;
+            const dy = e.clientY - lastSinglePt.y;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) didDrag = true;
+            if (didDrag) {
+              camX = Math.max(0, Math.min(GRID_LIMIT - 1, camX - dx / cellPx));
+              camY = Math.max(0, Math.min(GRID_LIMIT - 1, camY - dy / cellPx));
+              lastSinglePt = { x: e.clientX, y: e.clientY };
+              render();
+            }
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const wasLassoDrawing = lassoDrawing;
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) lastPinchDist = null;
+
+        if (draggingFrame) {
+          draggingFrame = false;
+          render();
+          return;
+        }
+
+        if (wasLassoDrawing && lassoActive) {
+          lassoDrawing = false;
+          evaluateLassoSelection();
+          render();
+          return;
+        }
+
+        if (pointers.size === 0) {
+          lastSinglePt = null;
+          if (didDrag || frameModeActive || lassoActive) return;
+
+          const r = boardArea.getBoundingClientRect();
+          const gx = Math.floor(camX + (e.clientX - r.left) / cellPx);
+          const gy = Math.floor(camY + (e.clientY - r.top) / cellPx);
+          if (gx < 0 || gx >= GRID_LIMIT || gy < 0 || gy >= GRID_LIMIT) return;
+          onTapCell(gx, gy);
+        }
+      });
+
+      function pointInPolygon(px, py, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x, yi = poly[i].y;
+          const xj = poly[j].x, yj = poly[j].y;
+          const intersect = ((yi > py) !== (yj > py)) &&
+            (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      function evaluateLassoSelection() {
+        if (lassoScreenPts.length < 3) {
+          document.getElementById('lassoSummary').textContent = t.lassoIdle;
+          return;
+        }
+        const rect = boardArea.getBoundingClientRect();
+        const now = Date.now();
+        lassoDeletableKeys = [];
+        lassoLockedCount = 0;
+
+        for (const [k, item] of Object.entries(state.cells)) {
+          const [gx, gy] = k.split(',').map(Number);
+          const centerScreenX = (gx - camX + 0.5) * cellPx;
+          const centerScreenY = (gy - camY + 0.5) * cellPx;
+          if (centerScreenX < 0 || centerScreenX > rect.width || centerScreenY < 0 || centerScreenY > rect.height) continue;
+
+          if (pointInPolygon(centerScreenX, centerScreenY, lassoScreenPts)) {
+            if (item.o === 'me' && item.exp > now) {
+              lassoDeletableKeys.push(k);
+            } else {
+              lassoLockedCount++;
+            }
+          }
+        }
+
+        document.getElementById('lassoSummary').textContent =
+          t.lassoResult(lassoDeletableKeys.length, lassoLockedCount);
+      }
+
+      document.getElementById('btnLassoMode').onclick = () => {
+        lassoActive = !lassoActive;
+        frameModeActive = false;
+        draggingFrame = false;
+        document.getElementById('stampBar').style.display = 'none';
+        document.getElementById('btnLassoMode').classList.toggle('active-tool', lassoActive);
+        document.getElementById('lassoBar').style.display = lassoActive ? 'flex' : 'none';
+        lassoScreenPts = [];
+        lassoDeletableKeys = [];
+        lassoLockedCount = 0;
+        render();
+      };
+
+      document.getElementById('lassoConfirm').onclick = async () => {
+        if (lassoDeletableKeys.length > 0) {
+          const now = Date.now();
+          const toDelete = [];
+          for (const k of lassoDeletableKeys) {
+            if (state.cells[k] && state.cells[k].o === 'me' && state.cells[k].exp > now) {
+              delete state.cells[k];
+              toDelete.push(k);
+            }
+          }
+          state.inventory += toDelete.length;
+          await syncInventoryToCloud();
+          await deleteCloudCells(toDelete);
+        }
+        lassoScreenPts = [];
+        lassoDeletableKeys = [];
+        lassoLockedCount = 0;
+        lassoActive = false;
+        document.getElementById('btnLassoMode').classList.remove('active-tool');
+        document.getElementById('lassoBar').style.display = 'none';
+        render();
+      };
+
+      document.getElementById('lassoCancel').onclick = () => {
+        lassoScreenPts = [];
+        lassoDeletableKeys = [];
+        lassoLockedCount = 0;
+        lassoDrawing = false;
+        lassoActive = false;
+        document.getElementById('btnLassoMode').classList.remove('active-tool');
+        document.getElementById('lassoBar').style.display = 'none';
+        render();
+      };
+
+      async function onTapCell(x, y) {
+        if (!currentUser) return triggerGoogleLogin();
+        const k = `${x},${y}`;
+        const existing = state.cells[k];
+        const now = Date.now();
+
+        if (existing) {
+          if (existing.o === 'me' && existing.exp > now) {
+            showInspector(k, x, y);
+          } else {
+            alert(t.lockedCell(x + 1, y + 1));
+          }
+          return;
+        }
+
+        if (state.inventory < 1) {
+          openModal('modalBuy');
+          return;
+        }
+
+        const exp = now + FIVE_MIN;
+        state.inventory -= 1;
+        state.cells[k] = { c: curColor, o: 'me', exp };
+        await syncInventoryToCloud();
+        render();
+
+        await upsertCloudCells([{
+          coord_key: k,
+          x,
+          y,
+          color: curColor,
+          owner_id: currentUser.id,
+          expires_at: exp
+        }]);
+      }
+
+      function showInspector(k, x, y) {
+        activeCellKey = k;
+        document.getElementById('inspPos').textContent = `(${x + 1}, ${y + 1})`;
+        document.getElementById('inspectorBox').style.display = 'flex';
+        tickInspector();
+        render();
+      }
+
+      function tickInspector() {
+        if (!activeCellKey || !state.cells[activeCellKey]) {
+          document.getElementById('inspectorBox').style.display = 'none';
+          activeCellKey = null;
+          return;
+        }
+        const rem = state.cells[activeCellKey].exp - Date.now();
+        if (rem <= 0) {
+          document.getElementById('inspectorBox').style.display = 'none';
+          activeCellKey = null;
+          render();
+          return;
+        }
+        const m = Math.floor(rem / 60000);
+        const s = Math.floor((rem % 60000) / 1000);
+        document.getElementById('inspTime').textContent =
+          `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      setInterval(tickInspector, 1000);
+
+      document.getElementById('inspRemove').onclick = async () => {
+        if (!activeCellKey || !state.cells[activeCellKey]) return;
+        if (state.cells[activeCellKey].exp <= Date.now()) return;
+        const delKey = activeCellKey;
+        delete state.cells[delKey];
+        state.inventory += 1;
+        activeCellKey = null;
+        document.getElementById('inspectorBox').style.display = 'none';
+        await syncInventoryToCloud();
+        render();
+        await deleteCloudCells([delKey]);
+      };
+
+      document.getElementById('inspHide').onclick = () => {
+        activeCellKey = null;
+        document.getElementById('inspectorBox').style.display = 'none';
+        render();
+      };
+
+      document.getElementById('rangeX').addEventListener('input', (e) => {
+        camX = Number(e.target.value);
+        render();
+      });
+
+      document.getElementById('rangeY').addEventListener('input', (e) => {
+        camY = Number(e.target.value);
+        render();
+      });
+
+      document.getElementById('btnGo').onclick = () => {
+        const x = validInt(document.getElementById('inX').value, GRID_LIMIT);
+        const y = validInt(document.getElementById('inY').value, GRID_LIMIT);
+        if (!x || !y) {
+          alert(t.invalidRange);
+          return;
+        }
+        camX = x - 1;
+        camY = y - 1;
+        render();
+      };
+
+      const galleryPicker = document.getElementById('galleryPicker');
+      document.getElementById('btnAddPhoto').onclick = () => {
+        galleryPicker.value = '';
+        galleryPicker.click();
+      };
+
+      galleryPicker.addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            chosenImg = img;
+            analyzeFrameDimensions();
+            openModal('modalPhotoLevels');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(f);
+      });
+
+      function setLevelSelection(w) {
+        chosenWidth = w;
+        document.querySelectorAll('.level-btn').forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.w) === w);
+        });
+        document.querySelectorAll('.mini-lvl-btn').forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.w) === w);
+        });
+        if (chosenImg) analyzeFrameDimensions();
+        if (frameModeActive) render();
+      }
+
+      document.querySelectorAll('.level-btn').forEach(btn => {
+        btn.onclick = () => setLevelSelection(Number(btn.dataset.w));
+      });
+
+      document.querySelectorAll('.mini-lvl-btn').forEach(btn => {
+        btn.onclick = () => setLevelSelection(Number(btn.dataset.w));
+      });
+
+      function analyzeFrameDimensions() {
+        if (!chosenImg) return;
+        const w = chosenWidth;
+        const h = Math.max(1, Math.round(w * (chosenImg.height / chosenImg.width)));
+        const wc = document.getElementById('workCanvas');
+        wc.width = w;
+        wc.height = h;
+        const wctx = wc.getContext('2d');
+        wctx.clearRect(0, 0, w, h);
+        wctx.drawImage(chosenImg, 0, 0, w, h);
+
+        const px = wctx.getImageData(0, 0, w, h).data;
+        const pts = [];
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            if (px[idx + 3] > 90) {
+              const hex = '#' + [px[idx], px[idx + 1], px[idx + 2]]
+                .map(v => v.toString(16).padStart(2, '0')).join('');
+              pts.push({ dx: x, dy: y, color: hex });
+            }
+          }
+        }
+
+        frameMeta = { w, h, pixels: pts };
+        const req = pts.length;
+        const miss = Math.max(0, req - state.inventory);
+
+        document.getElementById('photoDims').textContent = `${w} × ${h}`;
+        document.getElementById('photoHave').textContent = state.inventory.toLocaleString();
+        document.getElementById('photoReq').textContent = req.toLocaleString();
+
+        const shortRow = document.getElementById('photoShortageRow');
+        const buyShortBtn = document.getElementById('btnBuyShortageDirect');
+        if (miss > 0) {
+          shortRow.style.display = 'block';
+          document.getElementById('photoMiss').textContent = miss.toLocaleString();
+          document.getElementById('photoMissPrice').textContent = miss.toLocaleString();
+          buyShortBtn.style.display = 'block';
+        } else {
+          shortRow.style.display = 'none';
+          buyShortBtn.style.display = 'none';
+        }
+      }
+
+      document.getElementById('btnBuyShortageDirect').onclick = () => {
+        if (!frameMeta) return;
+        const miss = Math.max(0, frameMeta.pixels.length - state.inventory);
+        closeModal('modalPhotoLevels');
+        buyInput.value = miss;
+        buyInput.dispatchEvent(new Event('input'));
+        openModal('modalBuy');
+      };
+
+      document.getElementById('btnShowFrame').onclick = () => {
+        if (!frameMeta) return;
+        closeModal('modalPhotoLevels');
+        lassoActive = false;
+        document.getElementById('btnLassoMode').classList.remove('active-tool');
+        document.getElementById('lassoBar').style.display = 'none';
+        stampAnchor = { x: Math.floor(camX) + 2, y: Math.floor(camY) + 2 };
+        frameModeActive = true;
+        document.getElementById('stampBar').style.display = 'flex';
+        render();
+      };
+
+      document.getElementById('btnCancelPhotoModal').onclick = () => {
+        chosenImg = null;
+        frameMeta = null;
+        frameModeActive = false;
+        draggingFrame = false;
+        closeModal('modalPhotoLevels');
+      };
+
+      function updateStampStatus(conflicts) {
+        const lbl = document.getElementById('stampLabel');
+        const btn = document.getElementById('pConfirm');
+        if (conflicts > 0) {
+          lbl.textContent = t.stampConflict(conflicts.toLocaleString());
+          lbl.style.color = '#f43f5e';
+          btn.disabled = true;
+          btn.style.opacity = '0.5';
+        } else {
+          lbl.textContent = t.stampReady(frameMeta.pixels.length.toLocaleString());
+          lbl.style.color = cssVar('--accent');
+          btn.disabled = false;
+          btn.style.opacity = '1';
+        }
+      }
+
+      document.getElementById('pConfirm').onclick = async () => {
+        if (!frameMeta) return;
+        for (const p of frameMeta.pixels) {
+          const tx = stampAnchor.x + p.dx;
+          const ty = stampAnchor.y + p.dy;
+          if (tx < 0 || tx >= GRID_LIMIT || ty < 0 || ty >= GRID_LIMIT || state.cells[`${tx},${ty}`]) return;
+        }
+
+        const req = frameMeta.pixels.length;
+        if (state.inventory < req) {
+          const miss = req - state.inventory;
+          buyInput.value = miss;
+          buyInput.dispatchEvent(new Event('input'));
+          openModal('modalBuy');
+          return;
+        }
+
+        frameModeActive = false;
+        draggingFrame = false;
+        document.getElementById('stampBar').style.display = 'none';
+        await commitPhotoPixels();
+      };
+
+      async function commitPhotoPixels() {
+        if (!frameMeta) return;
+        const req = frameMeta.pixels.length;
+        if (state.inventory < req) return;
+        const now = Date.now();
+        const exp = now + FIVE_MIN;
+        const cloudBatch = [];
+
+        for (const p of frameMeta.pixels) {
+          const tx = stampAnchor.x + p.dx;
+          const ty = stampAnchor.y + p.dy;
+          const k = `${tx},${ty}`;
+          state.cells[k] = { c: p.color, o: 'me', exp };
+          cloudBatch.push({
+            coord_key: k,
+            x: tx,
+            y: ty,
+            color: p.color,
+            owner_id: currentUser ? currentUser.id : null,
+            expires_at: exp
+          });
+        }
+        state.inventory -= req;
+        frameMeta = null;
+        chosenImg = null;
+        await syncInventoryToCloud();
+        render();
+        await upsertCloudCells(cloudBatch);
+      }
+
+      document.getElementById('pCancel').onclick = () => {
+        frameModeActive = false;
+        draggingFrame = false;
+        frameMeta = null;
+        chosenImg = null;
+        document.getElementById('stampBar').style.display = 'none';
+        render();
+      };
+
+      const themeBtn = document.getElementById('btnTheme');
+      themeBtn.onclick = () => {
+        const html = document.documentElement;
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        themeBtn.textContent = isDark ? t.darkMode : t.lightMode;
+        render();
+      };
+
+      window.openModal = (id) => { document.getElementById(id).style.display = 'flex'; };
+      window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; };
+
+      document.getElementById('btnBuy').onclick = () => openModal('modalBuy');
+
+      applyBrowserLanguage();
+      renderPaletteBar();
+      updateInventoryUI();
+      resize();
+      initCloudSync();
+    })();
+  </script>
+</body>
+</html>
