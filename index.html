@@ -195,6 +195,7 @@
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease;
       white-space: nowrap;
+      touch-action: manipulation;
     }
 
     .btn:hover {
@@ -640,7 +641,6 @@
 
     .modal-buttons button { flex: 1; padding: 9px; text-align: center; }
 
-    /* مقاسات شاشة اللابتوب / سطح المكتب */
     body.is-desktop .navbar,
     body.is-desktop .command-bar,
     body.is-desktop .slider-x-strip {
@@ -653,7 +653,6 @@
     body.is-desktop .slider-y-strip { width: 42px; }
     body.is-desktop .user-chip { max-width: 240px; }
 
-    /* مقاسات شاشة الهاتف الطولية */
     body.is-portrait .navbar { padding: 7px 10px; gap: 6px; }
     body.is-portrait .btn { padding: 5px 9px; font-size: 11.5px; }
     body.is-portrait .coord-field { width: 62px; padding: 4px 5px; }
@@ -1360,10 +1359,12 @@
         sb.channel('public:realtime_sync')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'board_cells' }, (payload) => {
             if (payload.eventType === 'DELETE') {
-              delete state.cells[payload.old.coord_key];
+              const delKey = payload.old?.coord_key || `${payload.old?.x},${payload.old?.y}`;
+              delete state.cells[delKey];
             } else if (payload.new) {
               const row = payload.new;
-              state.cells[row.coord_key] = {
+              const key = row.coord_key || `${row.x},${row.y}`;
+              state.cells[key] = {
                 c: row.color,
                 o: currentUser && row.owner_id === currentUser.id ? 'me' : 'other',
                 exp: Number(row.expires_at)
@@ -1386,7 +1387,8 @@
         if (!error && data) {
           const map = {};
           for (const row of data) {
-            map[row.coord_key] = {
+            const key = row.coord_key || `${row.x},${row.y}`;
+            map[key] = {
               c: row.color,
               o: currentUser && row.owner_id === currentUser.id ? 'me' : 'other',
               exp: Number(row.expires_at)
@@ -1403,20 +1405,21 @@
         if (!sb) return;
 
         const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
-        const { data: prof } = await sb.from('profiles').select('inventory').eq('id', user.id).single();
+        const { data: prof } = await sb.from('profiles').select('inventory').eq('id', user.id).maybeSingle();
         if (prof) {
           state.inventory = Number(prof.inventory);
         } else {
-          await sb.from('profiles').insert({
+          await sb.from('profiles').upsert({
             id: user.id,
             email: user.email,
             full_name: fullName,
             inventory: WELCOME_PIXELS
-          });
-          state.inventory = WELCOME_PIXELS;
+          }, { onConflict: 'id', ignoreDuplicates: true });
+          const { data: refreshed } = await sb.from('profiles').select('inventory').eq('id', user.id).maybeSingle();
+          state.inventory = refreshed ? Number(refreshed.inventory) : WELCOME_PIXELS;
         }
-        await fetchCloudBoard();
         updateInventoryUI();
+        await fetchCloudBoard();
       }
 
       function updateInventoryUI() {
@@ -1432,7 +1435,7 @@
 
       async function upsertCloudCells(rows) {
         if (!sb || !currentUser || rows.length === 0) return;
-        await sb.from('board_cells').upsert(rows);
+        await sb.from('board_cells').upsert(rows, { onConflict: 'coord_key' });
       }
 
       async function deleteCloudCells(keys) {
@@ -1827,16 +1830,26 @@
             }
           }
           state.inventory += toDelete.length;
+          lassoScreenPts = [];
+          lassoDeletableKeys = [];
+          lassoLockedCount = 0;
+          lassoActive = false;
+          document.getElementById('btnLassoMode').classList.remove('active-tool');
+          document.getElementById('lassoBar').style.display = 'none';
+          updateInventoryUI();
+          render();
+
           await syncInventoryToCloud();
           await deleteCloudCells(toDelete);
+        } else {
+          lassoScreenPts = [];
+          lassoDeletableKeys = [];
+          lassoLockedCount = 0;
+          lassoActive = false;
+          document.getElementById('btnLassoMode').classList.remove('active-tool');
+          document.getElementById('lassoBar').style.display = 'none';
+          render();
         }
-        lassoScreenPts = [];
-        lassoDeletableKeys = [];
-        lassoLockedCount = 0;
-        lassoActive = false;
-        document.getElementById('btnLassoMode').classList.remove('active-tool');
-        document.getElementById('lassoBar').style.display = 'none';
-        render();
       };
 
       document.getElementById('lassoCancel').onclick = () => {
@@ -1873,17 +1886,20 @@
         const exp = now + FIVE_MIN;
         state.inventory -= 1;
         state.cells[k] = { c: curColor, o: 'me', exp };
-        await syncInventoryToCloud();
+        updateInventoryUI();
         render();
 
-        await upsertCloudCells([{
-          coord_key: k,
-          x,
-          y,
-          color: curColor,
-          owner_id: currentUser.id,
-          expires_at: exp
-        }]);
+        await Promise.all([
+          syncInventoryToCloud(),
+          upsertCloudCells([{
+            coord_key: k,
+            x,
+            y,
+            color: curColor,
+            owner_id: currentUser.id,
+            expires_at: exp
+          }])
+        ]);
       }
 
       function showInspector(k, x, y) {
@@ -1923,9 +1939,13 @@
         state.inventory += 1;
         activeCellKey = null;
         document.getElementById('inspectorBox').style.display = 'none';
-        await syncInventoryToCloud();
+        updateInventoryUI();
         render();
-        await deleteCloudCells([delKey]);
+
+        await Promise.all([
+          syncInventoryToCloud(),
+          deleteCloudCells([delKey])
+        ]);
       };
 
       document.getElementById('inspHide').onclick = () => {
@@ -2136,9 +2156,13 @@
         state.inventory -= req;
         frameMeta = null;
         chosenImg = null;
-        await syncInventoryToCloud();
+        updateInventoryUI();
         render();
-        await upsertCloudCells(cloudBatch);
+
+        await Promise.all([
+          syncInventoryToCloud(),
+          upsertCloudCells(cloudBatch)
+        ]);
       }
 
       document.getElementById('pCancel').onclick = () => {
