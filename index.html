@@ -1,56 +1,66 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
+  <script>
+    // =========================================================================
+    // إعدادات الربط بالسيرفر (Supabase) — عدّل القيم هنا في بداية الملف مباشرة
+    // =========================================================================
+    window.APP_CONFIG = {
+      SUPABASE_URL: 'https://bdlssofgbkjtcuwjaudq.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_cVfK1IeqXsdvzJ5Pe6UPYQ_ktq9X9Y-',
+      PAYMENT_CHECKOUT_URL: ''
+    };
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GRID1M</title>
+  <title>GRID1M — المنصة التفاعلية السحابية</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root[data-theme="dark"] {
-      --bg-app: #090c12;
-      --bg-surface: #101520;
-      --bg-elevated: #171e2e;
-      --bg-hover: #1f293d;
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(56, 189, 248, 0.36);
+      --bg-app: #080a0f;
+      --bg-surface: rgba(16, 20, 29, 0.94);
+      --bg-elevated: #151a25;
+      --bg-hover: #1e2636;
+      --border: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.34);
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
       --accent: #38bdf8;
-      --accent-2: #6366f1;
-      --glow: 0 0 14px rgba(56, 189, 248, 0.22);
-      --glow-strong: 0 0 22px rgba(56, 189, 248, 0.35);
+      --accent-2: #818cf8;
+      --glow: 0 0 18px rgba(56, 189, 248, 0.35);
+      --glow-strong: 0 0 28px rgba(56, 189, 248, 0.55);
       --accent-text: #041926;
       --danger: #f43f5e;
       --success: #10b981;
-      --canvas-bg: #06080d;
+      --canvas-bg: #05070b;
       --grid-line: rgba(148, 163, 184, 0.06);
     }
 
     :root[data-theme="light"] {
-      --bg-app: #f4f6fa;
-      --bg-surface: #ffffff;
-      --bg-elevated: #eef2f7;
+      --bg-app: #f3f5f8;
+      --bg-surface: rgba(255, 255, 255, 0.95);
+      --bg-elevated: #eef1f5;
       --bg-hover: #e2e8f0;
-      --border: rgba(15, 23, 42, 0.12);
-      --border-strong: rgba(2, 132, 199, 0.32);
+      --border: rgba(2, 132, 199, 0.16);
+      --border-strong: rgba(2, 132, 199, 0.3);
       --text-main: #0f172a;
       --text-sub: #475569;
       --accent: #0284c7;
       --accent-2: #4f46e5;
-      --glow: 0 0 12px rgba(2, 132, 199, 0.16);
-      --glow-strong: 0 0 18px rgba(2, 132, 199, 0.28);
+      --glow: 0 0 14px rgba(2, 132, 199, 0.22);
+      --glow-strong: 0 0 22px rgba(2, 132, 199, 0.36);
       --accent-text: #ffffff;
       --danger: #e11d48;
       --success: #059669;
-      --canvas-bg: #f8fafc;
-      --grid-line: rgba(15, 23, 42, 0.06);
+      --canvas-bg: #eef1f6;
+      --grid-line: rgba(15, 23, 42, 0.07);
     }
 
     * {
       box-sizing: border-box;
-      font-family: 'IBM Plex Sans Arabic', 'Inter', 'Noto Sans SC', system-ui, sans-serif;
+      font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -61,7 +71,6 @@
       display: flex;
       flex-direction: column;
       height: 100dvh;
-      width: 100%;
       overflow: hidden;
       user-select: none;
     }
@@ -69,7 +78,7 @@
     .auth-gate {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.12), var(--bg-app) 65%);
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.14), var(--bg-app) 65%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -80,7 +89,7 @@
     .auth-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 28px 22px;
       width: 100%;
       max-width: 390px;
@@ -89,27 +98,28 @@
     }
 
     .auth-logo {
-      width: 52px;
-      height: 52px;
+      width: 54px;
+      height: 54px;
       margin: 0 auto 14px;
-      border-radius: 13px;
+      border-radius: 14px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: 'Inter', sans-serif;
       font-weight: 800;
-      font-size: 19px;
+      font-size: 20px;
       color: #041926;
+      box-shadow: var(--glow-strong);
     }
 
     .google-login-btn {
       width: 100%;
       background: #ffffff;
       color: #0f172a;
-      border: 1px solid rgba(15, 23, 42, 0.12);
-      border-radius: 11px;
-      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
       font-size: 14px;
       font-weight: 700;
       display: flex;
@@ -117,11 +127,13 @@
       justify-content: center;
       gap: 10px;
       cursor: pointer;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
       margin-top: 16px;
     }
 
     .navbar {
       background: var(--bg-surface);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       padding: 8px 14px;
       display: flex;
@@ -130,13 +142,13 @@
       gap: 8px;
       flex-wrap: wrap;
       z-index: 35;
-      flex-shrink: 0;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
     }
 
     .brand-wrap {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
     }
 
     .logo-glow {
@@ -151,24 +163,36 @@
       font-weight: 800;
       font-size: 12px;
       color: #05121c;
+      box-shadow: var(--glow-strong);
     }
 
     .brand-title strong {
       font-family: 'Inter', sans-serif;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 800;
-      letter-spacing: 0.3px;
+      text-shadow: var(--glow);
+    }
+
+    .live-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
     .inv-badge {
       background: var(--bg-elevated);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       padding: 5px 11px;
       border-radius: 8px;
       font-size: 12px;
       display: flex;
       align-items: center;
       gap: 6px;
+      box-shadow: var(--glow);
     }
 
     .inv-badge strong {
@@ -193,20 +217,20 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
-      white-space: nowrap;
-      touch-action: manipulation;
+      transition: all 0.16s ease;
     }
 
     .btn:hover {
       background: var(--bg-hover);
       border-color: var(--border-strong);
+      box-shadow: var(--glow);
     }
 
     .btn-primary {
       background: var(--accent);
       color: var(--accent-text);
       border-color: var(--accent);
+      box-shadow: var(--glow);
     }
 
     .btn-danger {
@@ -219,32 +243,28 @@
       background: var(--danger);
       color: #ffffff;
       border-color: var(--danger);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
     }
 
     .user-chip {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       background: var(--bg-elevated);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       padding: 4px 10px 4px 6px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      max-width: 180px;
-    }
-
-    .user-chip span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      box-shadow: var(--glow);
     }
 
     .user-avatar {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
+      object-fit: cover;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #041926;
       display: flex;
@@ -253,7 +273,6 @@
       font-weight: 800;
       font-size: 11px;
       overflow: hidden;
-      flex-shrink: 0;
     }
 
     .user-avatar img {
@@ -265,14 +284,13 @@
     .command-bar {
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
-      padding: 7px 14px;
+      padding: 6px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
       z-index: 30;
-      flex-shrink: 0;
     }
 
     .palette-section {
@@ -281,13 +299,12 @@
       gap: 6px;
       overflow-x: auto;
       padding: 2px 0;
-      max-width: 100%;
     }
 
     .swatch {
       width: 24px;
       height: 24px;
-      border-radius: 6px;
+      border-radius: 5px;
       border: 1px solid rgba(148, 163, 184, 0.25);
       cursor: pointer;
       flex-shrink: 0;
@@ -295,33 +312,34 @@
 
     .swatch.selected-swatch {
       border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), var(--glow);
     }
 
     .spectrum-swatch {
       width: 24px;
       height: 24px;
-      border-radius: 6px;
+      border-radius: 5px;
       border: 1px solid rgba(255, 255, 255, 0.35);
       background: conic-gradient(from 0deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
       cursor: pointer;
       flex-shrink: 0;
+      box-shadow: var(--glow);
     }
 
     .coord-nav {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       font-size: 12px;
     }
 
     .coord-field {
-      width: 76px;
+      width: 74px;
       background: var(--bg-elevated);
       color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 5px 7px;
+      border-radius: 6px;
+      padding: 4px 6px;
       font-family: 'Inter', sans-serif;
       font-size: 12px;
       text-align: center;
@@ -337,11 +355,10 @@
       font-family: 'Inter', sans-serif;
       font-size: 11px;
       font-weight: 600;
-      flex-shrink: 0;
     }
 
     .slider-x-strip span {
-      min-width: 70px;
+      min-width: 68px;
       text-align: center;
       background: var(--bg-elevated);
       border: 1px solid var(--border);
@@ -359,7 +376,6 @@
 
     .stage {
       flex: 1;
-      min-height: 0;
       display: flex;
       position: relative;
       overflow: hidden;
@@ -367,8 +383,6 @@
 
     .viewport {
       flex: 1;
-      min-width: 0;
-      min-height: 0;
       position: relative;
       overflow: hidden;
       background: var(--canvas-bg);
@@ -383,9 +397,9 @@
     }
 
     .slider-y-strip {
-      width: 36px;
+      width: 34px;
       background: var(--bg-surface);
-      border-inline-start: 1px solid var(--border);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -395,7 +409,6 @@
       font-size: 9.5px;
       font-weight: 600;
       color: var(--text-sub);
-      flex-shrink: 0;
     }
 
     .slider-y {
@@ -411,9 +424,10 @@
     .inspector-card {
       position: absolute;
       top: 12px;
-      inset-inline-start: 12px;
+      left: 12px;
       background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--accent);
       border-radius: 12px;
       padding: 12px;
       display: none;
@@ -421,11 +435,11 @@
       gap: 9px;
       z-index: 25;
       min-width: 210px;
-      box-shadow: var(--glow);
+      box-shadow: var(--glow-strong);
     }
 
     .timer-tag {
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.15);
       color: var(--accent);
       padding: 2px 8px;
       border-radius: 6px;
@@ -440,6 +454,7 @@
       left: 50%;
       transform: translateX(-50%);
       background: var(--bg-surface);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       padding: 10px 14px;
@@ -476,13 +491,14 @@
       background: var(--accent);
       color: var(--accent-text);
       border-color: var(--accent);
+      box-shadow: var(--glow);
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 12, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(3, 6, 12, 0.8);
+      backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -496,12 +512,12 @@
       border-radius: 16px;
       padding: 20px;
       width: 100%;
-      max-width: 420px;
+      max-width: 410px;
       box-shadow: var(--glow-strong);
     }
 
     .modal-panel h3 { margin: 0 0 6px; font-size: 16px; }
-    .modal-panel p { margin: 0 0 12px; font-size: 12.5px; color: var(--text-sub); line-height: 1.55; }
+    .modal-panel p { margin: 0 0 12px; font-size: 12.5px; color: var(--text-sub); line-height: 1.5; }
 
     .pay-methods-grid {
       display: grid;
@@ -525,6 +541,7 @@
     .pay-method-btn.active {
       border-color: var(--accent);
       background: rgba(56, 189, 248, 0.14);
+      box-shadow: var(--glow);
     }
 
     .sv-box {
@@ -545,7 +562,7 @@
       height: 16px;
       border-radius: 50%;
       border: 2.5px solid #ffffff;
-      box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 0 0 1.5px rgba(0,0,0,0.75);
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
@@ -572,12 +589,13 @@
       width: 28px;
       height: 28px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255,255,255,0.25);
       cursor: pointer;
     }
 
     .draft-swatch.picked-for-replace {
       border: 2px solid #ffffff;
+      box-shadow: var(--glow);
     }
 
     .text-input {
@@ -616,6 +634,7 @@
       background: var(--accent);
       color: var(--accent-text);
       border-color: var(--accent);
+      box-shadow: var(--glow);
     }
 
     .summary-card {
@@ -641,46 +660,23 @@
 
     .modal-buttons button { flex: 1; padding: 9px; text-align: center; }
 
-    body.is-desktop .navbar,
-    body.is-desktop .command-bar,
-    body.is-desktop .slider-x-strip {
-      padding-inline: 24px;
-    }
-    body.is-desktop .coord-field { width: 92px; padding: 6px 8px; }
-    body.is-desktop .swatch,
-    body.is-desktop .spectrum-swatch { width: 26px; height: 26px; }
-    body.is-desktop .dock-bar { min-width: 360px; bottom: 22px; }
-    body.is-desktop .slider-y-strip { width: 42px; }
-    body.is-desktop .user-chip { max-width: 240px; }
-
-    body.is-portrait .navbar { padding: 7px 10px; gap: 6px; }
+    body.is-desktop .coord-field { width: 88px; }
+    body.is-desktop .dock-bar { min-width: 340px; }
+    body.is-portrait .navbar { padding: 7px 10px; }
     body.is-portrait .btn { padding: 5px 9px; font-size: 11.5px; }
-    body.is-portrait .coord-field { width: 62px; padding: 4px 5px; }
-    body.is-portrait .command-bar { padding: 6px 10px; gap: 8px; }
-    body.is-portrait .user-chip { max-width: 135px; }
+    body.is-portrait .coord-field { width: 62px; }
   </style>
 </head>
 <body>
-
-  <!-- ========================================================= -->
-  <!-- استبدل الرابط ومفتاح الـ API الخاصين بمشروعك هنا -->
-  <!-- ========================================================= -->
-  <script>
-    const LINK_HERE = "https://bdlssofgbkjtcuwjaudq.supabase.co";
-    const KEY_HERE  = "sb_publishable_cVfK1IeqXsdvzJ5Pe6UPYQ_ktq9X9Y-";
-    const PAY_GATE_LINK = "";
-    const WELCOME_PIXELS = 10;
-  </script>
-  <!-- ========================================================= -->
 
   <input type="file" id="galleryPicker" accept="image/*" style="display:none;" />
 
   <div class="auth-gate" id="authGate">
     <div class="auth-card">
       <div class="auth-logo">G1</div>
-      <h2 id="gateTitle" style="margin:0 0 8px; font-size:19px;">GRID1M</h2>
-      <p id="gateDesc" style="margin:0; font-size:13px; color:var(--text-sub); line-height:1.6;">
-        سجّل دخولك بحساب Google للمتابعة والوصول إلى مساحة العمل.
+      <h2 style="margin:0 0 8px; font-size:19px;">GRID1M CLOUD</h2>
+      <p style="margin:0; font-size:13px; color:var(--text-sub); line-height:1.6;">
+        سجّل الدخول بحساب Google لربط مربعاتك بالسيرفر السحابي ورؤية بكسلات الآخرين فوراً بنفس الإحداثيات.
       </p>
       <button class="google-login-btn" id="btnGoogleGate">
         <svg width="18" height="18" viewBox="0 0 24 24">
@@ -689,7 +685,7 @@
           <path fill="#FBBC05" d="M5.27 14.27c-.24-.72-.38-1.49-.38-2.27s.14-1.55.38-2.27V6.63H1.27C.46 8.24 0 10.06 0 12s.46 3.76 1.27 5.37l4-3.1z"/>
           <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.63l4 3.1c.95-2.85 3.6-4.96 6.73-4.96z"/>
         </svg>
-        <span id="btnGoogleGateText">المتابعة بحساب Google</span>
+        <span>المتابعة بحساب Google</span>
       </button>
     </div>
   </div>
@@ -700,10 +696,11 @@
       <div class="brand-title">
         <strong>GRID1M</strong>
       </div>
+      <span class="live-pill" id="liveStatus">LIVE</span>
     </div>
 
     <div class="inv-badge">
-      <span id="lblUnits">المربعات</span>
+      <span>المربعات</span>
       <strong id="uiInv">0</strong>
     </div>
 
@@ -749,21 +746,21 @@
           <span class="timer-tag" id="inspTime">05:00</span>
         </div>
         <div style="display:flex; gap:6px;">
-          <button class="btn btn-danger" style="flex:1;" id="inspRemove">حذف المربع</button>
+          <button class="btn btn-danger" style="flex:1;" id="inspRemove">حذف وإرجاع</button>
           <button class="btn" id="inspHide">✕</button>
         </div>
       </div>
 
       <div class="dock-bar" id="lassoBar">
-        <div id="lassoSummary" style="font-size:12px; font-weight:700;">ارسم مساراً حول المربعات</div>
+        <div id="lassoSummary" style="font-size:12px; font-weight:700;">ارسم دائرة أو مساراً حول المربعات</div>
         <div style="display:flex; gap:8px; width:100%;">
-          <button class="btn btn-danger" style="flex:1;" id="lassoConfirm">تأكيد الحذف</button>
-          <button class="btn" style="flex:1;" id="lassoCancel">رجوع</button>
+          <button class="btn btn-danger" style="flex:1;" id="lassoConfirm">✓ تأكيد الحذف</button>
+          <button class="btn" style="flex:1;" id="lassoCancel">✕ رجوع</button>
         </div>
       </div>
 
       <div class="dock-bar" id="stampBar">
-        <div id="stampLabel" style="font-size:12px; font-weight:700;">اسحب الإطار لتحديد المكان</div>
+        <div id="stampLabel" style="font-size:12px; font-weight:700;">اسحب الإطار بإصبعك لتحديد المكان</div>
         <div class="mini-levels" id="stampMiniLevels">
           <button class="mini-lvl-btn" data-w="8">1</button>
           <button class="mini-lvl-btn active" data-w="16">2</button>
@@ -787,40 +784,39 @@
 
   <div class="modal-backdrop" id="modalBuy">
     <div class="modal-panel">
-      <h3 id="buyTitle">شراء مربعات إضافية</h3>
-      <p id="buyDesc">اختر وسيلة الدفع وعدد المربعات المطلوبة:</p>
+      <h3>شراء مربعات (دفع إلكتروني آمن)</h3>
+      <p>اختر وسيلة الدفع لإضافة المربعات فوراً بعد التحقق:</p>
 
       <div class="pay-methods-grid" id="payMethodsGrid">
-        <button class="pay-method-btn active" data-method="card" id="payMethodCard">بطاقة بنكية</button>
-        <button class="pay-method-btn" data-method="wallet" id="payMethodWallet">محفظة رقمية</button>
-        <button class="pay-method-btn" data-method="bank" id="payMethodBank">تحويل بنكي</button>
+        <button class="pay-method-btn active" data-method="card">بطاقة بنكية</button>
+        <button class="pay-method-btn" data-method="wallet">Apple / Google Pay</button>
+        <button class="pay-method-btn" data-method="bank">تحويل / مدى</button>
       </div>
 
       <input type="number" id="buyInput" class="text-input" min="1" max="1000000000" value="10" />
 
       <div class="summary-card">
-        <div><span id="buyLblCount">عدد المربعات:</span> <strong id="buyCountTxt">10</strong></div>
-        <div><span id="buyLblTotal">المبلغ الإجمالي:</span> <strong id="buyPriceTxt" style="color:var(--accent);">$10.00</strong></div>
-        <div id="buyLedgerNote">يُعتمد الرصيد عبر بوابة الدفع والسجل الآمن</div>
+        <div>عدد المربعات: <strong id="buyCountTxt">10</strong> مربع</div>
+        <div>المبلغ الإجمالي: <strong id="buyPriceTxt" style="color:var(--accent);">$10.00</strong></div>
       </div>
 
       <div class="modal-buttons">
-        <button class="btn btn-primary" id="confirmBuyBtn">متابعة للدفع</button>
-        <button class="btn" id="btnCancelBuy" onclick="closeModal('modalBuy')">إلغاء</button>
+        <button class="btn btn-primary" id="confirmBuyBtn">متابعة للدفع الحقيقي</button>
+        <button class="btn" onclick="closeModal('modalBuy')">إلغاء</button>
       </div>
     </div>
   </div>
 
   <div class="modal-backdrop" id="modalSpectrum">
     <div class="modal-panel">
-      <h3 id="specTitle">تخصيص درجة اللون</h3>
-      <p id="specDesc">اختر الدرجة من الطيف ثم انقر على أحد المربعات لتبديله:</p>
+      <h3>تخصيص درجة اللون وتبديل المربعات</h3>
+      <p>اسحب النقطة داخل الطيف أو غيّر درجة اللون في الأسفل، ثم اختر مربعاً لتبديله:</p>
       <div class="sv-box" id="svBox">
         <div class="sv-dot" id="svDot"></div>
       </div>
       <input type="range" id="hueSlider" class="hue-bar" min="0" max="360" value="140" />
       <div style="display:flex; align-items:center; justify-content:space-between; font-size:12px;">
-        <span id="specCurrentRowLbl">الألوان الحالية:</span>
+        <span>مربعات الألوان الحالية:</span>
         <span id="pickedHexLabel" style="font-family:'Inter',sans-serif; font-weight:700; color:var(--accent);"></span>
       </div>
       <div class="draft-swatches" id="draftSwatchesRow"></div>
@@ -833,23 +829,23 @@
 
   <div class="modal-backdrop" id="modalAccount">
     <div class="modal-panel">
-      <h3 id="accTitle">الحساب</h3>
+      <h3>حساب Google المتصل</h3>
       <div class="summary-card">
-        <div><span id="accLblName">الاسم:</span> <strong id="accFullName"></strong></div>
-        <div><span id="accLblEmail">البريد:</span> <strong id="accEmail"></strong></div>
-        <div><span id="accLblInv">المربعات:</span> <strong id="accInv"></strong></div>
+        <div>الاسم: <strong id="accFullName"></strong></div>
+        <div>البريد: <strong id="accEmail"></strong></div>
+        <div>المربعات المحفوظة: <strong id="accInv"></strong></div>
       </div>
       <div class="modal-buttons">
         <button class="btn btn-danger" id="btnSignOut">تسجيل الخروج</button>
-        <button class="btn" id="btnCloseAccount" onclick="closeModal('modalAccount')">إغلاق</button>
+        <button class="btn" onclick="closeModal('modalAccount')">إغلاق</button>
       </div>
     </div>
   </div>
 
   <div class="modal-backdrop" id="modalPhotoLevels">
     <div class="modal-panel">
-      <h3 id="photoTitle">مستوى وضوح الصورة (1 إلى 5)</h3>
-      <p id="photoDesc">اختر مستوى التفاصيل المناسب قبل تحديد المكان:</p>
+      <h3>مستوى وضوح الصورة (1 إلى 5)</h3>
+      <p>1 أقل وضوحاً ومربعات أقل — 5 أعلى وضوحاً وتفاصيل أدق:</p>
       <div class="levels-grid">
         <button class="level-btn" data-w="8">1</button>
         <button class="level-btn active" data-w="16">2</button>
@@ -858,11 +854,11 @@
         <button class="level-btn" data-w="52">5</button>
       </div>
       <div class="summary-card">
-        <div><span id="photoLblDims">الأبعاد:</span> <strong id="photoDims">16 × 16</strong></div>
-        <div><span id="photoLblHave">المتوفر:</span> <strong id="photoHave">0</strong></div>
-        <div><span id="photoLblReq">المطلوب:</span> <strong id="photoReq">0</strong></div>
+        <div>الأبعاد: <strong id="photoDims">16 × 16</strong></div>
+        <div>مربعاتك المتوفرة: <strong id="photoHave">0</strong></div>
+        <div>المربعات المطلوبة للصورة: <strong id="photoReq">0</strong></div>
         <div id="photoShortageRow" style="display:none;">
-          <span class="alert-red"><span id="photoLblMiss">النقص:</span> <span id="photoMiss">0</span> — $<span id="photoMissPrice">0</span></span>
+          <span class="alert-red">المتبقي المطلوب: <span id="photoMiss">0</span> مربع — السعر: $<span id="photoMissPrice">0</span></span>
         </div>
       </div>
       <div class="modal-buttons">
@@ -877,257 +873,19 @@
 
   <script>
     (() => {
-      const I18N = {
-        ar: {
-          dir: 'rtl',
-          gateTitle: 'GRID1M',
-          gateDesc: 'سجّل دخولك بحساب Google للمتابعة والوصول إلى مساحة العمل.',
-          googleBtn: 'المتابعة بحساب Google',
-          units: 'المربعات',
-          buy: 'شراء مربعات',
-          addPhoto: 'إضافة صورة',
-          lasso: 'تحديد وحذف',
-          go: 'انتقال',
-          lightMode: 'صباحي',
-          darkMode: 'ليلي',
-          removeCell: 'حذف المربع',
-          lassoPrompt: 'ارسم مساراً حول المربعات',
-          lassoConfirm: 'تأكيد الحذف',
-          lassoCancel: 'رجوع',
-          stampPrompt: 'اسحب الإطار لتحديد المكان',
-          buyTitle: 'شراء مربعات إضافية',
-          buyDesc: 'اختر وسيلة الدفع وعدد المربعات المطلوبة:',
-          payCard: 'بطاقة بنكية',
-          payWallet: 'محفظة رقمية',
-          payBank: 'تحويل بنكي',
-          buyCount: 'عدد المربعات:',
-          buyTotal: 'المبلغ الإجمالي:',
-          buyLedger: 'يُعتمد الرصيد عبر بوابة الدفع والسجل الآمن',
-          buyContinue: 'متابعة للدفع',
-          cancel: 'إلغاء',
-          close: 'إغلاق',
-          specTitle: 'تخصيص درجة اللون',
-          specDesc: 'اختر الدرجة من الطيف ثم انقر على أحد المربعات لتبديله:',
-          specCurrentRow: 'الألوان الحالية:',
-          save: 'حفظ',
-          accTitle: 'الحساب',
-          accName: 'الاسم:',
-          accEmail: 'البريد:',
-          accInv: 'المربعات:',
-          signOut: 'تسجيل الخروج',
-          photoTitle: 'مستوى وضوح الصورة (1 إلى 5)',
-          photoDesc: 'اختر مستوى التفاصيل المناسب قبل تحديد المكان:',
-          photoDims: 'الأبعاد:',
-          photoHave: 'المتوفر:',
-          photoReq: 'المطلوب:',
-          photoMiss: 'النقص:',
-          buyShortage: 'شراء النقص',
-          showFrame: 'تحديد المكان',
-          defaultUser: 'مستخدم',
-          missingKeys: 'يرجى وضع رابط المشروع ومفتاح API الصحيح في أعلى الكود.',
-          invalidInt: 'أدخل رقماً صحيحاً موجباً.',
-          payGatewayRequired: 'لإتمام الدفع الفعلي، اربط PAY_GATE_LINK ببوابة دفع مع التحقق من السداد.',
-          lockedCell: (x, y) => `المربع (${x}, ${y}) محجوز ومثبّت.`,
-          invalidRange: 'أدخل رقماً بين 1 و 1,000,000',
-          lassoIdle: 'اسحب لتحديد مساحة حول المربعات',
-          lassoResult: (del, lock) => `قابل للحذف: ${del} | محمي: ${lock}`,
-          stampConflict: (n) => `تعارض في ${n} مربع — اسحب الإطار لمكان فارغ`,
-          stampReady: (n) => `مربعات الصورة: ${n} — اسحب الإطار لتحديد المكان`
-        },
-        en: {
-          dir: 'ltr',
-          gateTitle: 'GRID1M',
-          gateDesc: 'Sign in with Google to continue and access your workspace.',
-          googleBtn: 'Continue with Google',
-          units: 'Units',
-          buy: 'Buy Units',
-          addPhoto: 'Add Image',
-          lasso: 'Select & Delete',
-          go: 'Go',
-          lightMode: 'Light',
-          darkMode: 'Dark',
-          removeCell: 'Delete Unit',
-          lassoPrompt: 'Draw a path around units',
-          lassoConfirm: 'Confirm Delete',
-          lassoCancel: 'Back',
-          stampPrompt: 'Drag the frame to position',
-          buyTitle: 'Buy Additional Units',
-          buyDesc: 'Choose a payment method and unit quantity:',
-          payCard: 'Bank Card',
-          payWallet: 'Digital Wallet',
-          payBank: 'Bank Transfer',
-          buyCount: 'Units:',
-          buyTotal: 'Total Amount:',
-          buyLedger: 'Balance is credited via payment gateway and secure ledger',
-          buyContinue: 'Continue to Payment',
-          cancel: 'Cancel',
-          close: 'Close',
-          specTitle: 'Customize Color Shade',
-          specDesc: 'Pick a shade from the spectrum, then tap a swatch to replace:',
-          specCurrentRow: 'Current Swatches:',
-          save: 'Save',
-          accTitle: 'Account',
-          accName: 'Name:',
-          accEmail: 'Email:',
-          accInv: 'Units:',
-          signOut: 'Sign Out',
-          photoTitle: 'Image Detail Level (1 to 5)',
-          photoDesc: 'Select detail level before positioning:',
-          photoDims: 'Dimensions:',
-          photoHave: 'Available:',
-          photoReq: 'Required:',
-          photoMiss: 'Shortage:',
-          buyShortage: 'Buy Shortage',
-          showFrame: 'Position Frame',
-          defaultUser: 'User',
-          missingKeys: 'Please set your project URL and API key at the top of the code.',
-          invalidInt: 'Enter a valid positive integer.',
-          payGatewayRequired: 'To process real payments, connect PAY_GATE_LINK to a payment gateway with payment verification.',
-          lockedCell: (x, y) => `Unit (${x}, ${y}) is occupied and locked.`,
-          invalidRange: 'Enter a number between 1 and 1,000,000',
-          lassoIdle: 'Drag to select an area around units',
-          lassoResult: (del, lock) => `Deletable: ${del} | Locked: ${lock}`,
-          stampConflict: (n) => `Conflict on ${n} units — drag frame to a free spot`,
-          stampReady: (n) => `Image units: ${n} — drag frame to position`
-        },
-        zh: {
-          dir: 'ltr',
-          gateTitle: 'GRID1M',
-          gateDesc: '使用 Google 账号登录以继续访问工作区。',
-          googleBtn: '使用 Google 账号继续',
-          units: '方格',
-          buy: '购买方格',
-          addPhoto: '添加图片',
-          lasso: '框选删除',
-          go: '前往',
-          lightMode: '浅色',
-          darkMode: '深色',
-          removeCell: '删除方格',
-          lassoPrompt: '圈选要删除的方格',
-          lassoConfirm: '确认删除',
-          lassoCancel: '返回',
-          stampPrompt: '拖动选框确定位置',
-          buyTitle: '购买更多方格',
-          buyDesc: '选择支付方式和所需方格数量：',
-          payCard: '银行卡',
-          payWallet: '电子钱包',
-          payBank: '银行转账',
-          buyCount: '方格数量：',
-          buyTotal: '合计金额：',
-          buyLedger: '余额将通过支付网关和安全账本确认入账',
-          buyContinue: '继续支付',
-          cancel: '取消',
-          close: '关闭',
-          specTitle: '自定义颜色明度',
-          specDesc: '在色谱中选择色调，然后点击下方色块进行替换：',
-          specCurrentRow: '当前色块：',
-          save: '保存',
-          accTitle: '账号信息',
-          accName: '姓名：',
-          accEmail: '邮箱：',
-          accInv: '方格余额：',
-          signOut: '退出登录',
-          photoTitle: '图片清晰度级别 (1 至 5)',
-          photoDesc: '放置前请选择所需的细节级别：',
-          photoDims: '尺寸：',
-          photoHave: '当前拥有：',
-          photoReq: '所需数量：',
-          photoMiss: '缺少数量：',
-          buyShortage: '购买缺少部分',
-          showFrame: '定位选框',
-          defaultUser: '用户',
-          missingKeys: '请在代码顶部填入正确的项目链接和 API 密钥。',
-          invalidInt: '请输入有效的正整数。',
-          payGatewayRequired: '如需真实支付，请将 PAY_GATE_LINK 接入支付网关并在支付确认后更新余额。',
-          lockedCell: (x, y) => `方格 (${x}, ${y}) 已被占用并锁定。`,
-          invalidRange: '请输入 1 到 1,000,000 之间的数字',
-          lassoIdle: '拖动以框选方格区域',
-          lassoResult: (del, lock) => `可删除：${del} | 已锁定：${lock}`,
-          stampConflict: (n) => `有 ${n} 个方格冲突 — 请将选框拖至空白处`,
-          stampReady: (n) => `图片方格数：${n} — 拖动选框定位`
-        }
-      };
+      // إعدادات الاتصال مأخوذة من أعلى الصفحة لسهولة التعديل
+      const SUPABASE_URL = (window.APP_CONFIG?.SUPABASE_URL || '').trim();
+      const SUPABASE_ANON_KEY = (window.APP_CONFIG?.SUPABASE_ANON_KEY || '').trim();
+      const PAYMENT_CHECKOUT_URL = (window.APP_CONFIG?.PAYMENT_CHECKOUT_URL || '').trim();
 
-      function detectBrowserLang() {
-        const navLang = (navigator.language || navigator.userLanguage || 'ar').toLowerCase();
-        if (navLang.startsWith('zh')) return 'zh';
-        if (navLang.startsWith('ar')) return 'ar';
-        return 'en';
-      }
-
-      const currentLang = detectBrowserLang();
-      const t = I18N[currentLang];
-
-      function applyBrowserLanguage() {
-        document.documentElement.lang = currentLang;
-        document.documentElement.dir = t.dir;
-
-        document.getElementById('gateTitle').textContent = t.gateTitle;
-        document.getElementById('gateDesc').textContent = t.gateDesc;
-        document.getElementById('btnGoogleGateText').textContent = t.googleBtn;
-        document.getElementById('lblUnits').textContent = t.units;
-        document.getElementById('btnBuy').textContent = t.buy;
-        document.getElementById('btnAddPhoto').textContent = t.addPhoto;
-        document.getElementById('btnLassoMode').textContent = t.lasso;
-        document.getElementById('btnGo').textContent = t.go;
-
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        document.getElementById('btnTheme').textContent = isDark ? t.lightMode : t.darkMode;
-
-        document.getElementById('inspRemove').textContent = t.removeCell;
-        document.getElementById('lassoSummary').textContent = t.lassoPrompt;
-        document.getElementById('lassoConfirm').textContent = t.lassoConfirm;
-        document.getElementById('lassoCancel').textContent = t.lassoCancel;
-        document.getElementById('stampLabel').textContent = t.stampPrompt;
-
-        document.getElementById('buyTitle').textContent = t.buyTitle;
-        document.getElementById('buyDesc').textContent = t.buyDesc;
-        document.getElementById('payMethodCard').textContent = t.payCard;
-        document.getElementById('payMethodWallet').textContent = t.payWallet;
-        document.getElementById('payMethodBank').textContent = t.payBank;
-        document.getElementById('buyLblCount').textContent = t.buyCount;
-        document.getElementById('buyLblTotal').textContent = t.buyTotal;
-        document.getElementById('buyLedgerNote').textContent = t.buyLedger;
-        document.getElementById('confirmBuyBtn').textContent = t.buyContinue;
-        document.getElementById('btnCancelBuy').textContent = t.cancel;
-
-        document.getElementById('specTitle').textContent = t.specTitle;
-        document.getElementById('specDesc').textContent = t.specDesc;
-        document.getElementById('specCurrentRowLbl').textContent = t.specCurrentRow;
-        document.getElementById('btnSaveSpectrum').textContent = t.save;
-        document.getElementById('btnCancelSpectrum').textContent = t.cancel;
-
-        document.getElementById('accTitle').textContent = t.accTitle;
-        document.getElementById('accLblName').textContent = t.accName;
-        document.getElementById('accLblEmail').textContent = t.accEmail;
-        document.getElementById('accLblInv').textContent = t.accInv;
-        document.getElementById('btnSignOut').textContent = t.signOut;
-        document.getElementById('btnCloseAccount').textContent = t.close;
-
-        document.getElementById('photoTitle').textContent = t.photoTitle;
-        document.getElementById('photoDesc').textContent = t.photoDesc;
-        document.getElementById('photoLblDims').textContent = t.photoDims;
-        document.getElementById('photoLblHave').textContent = t.photoHave;
-        document.getElementById('photoLblReq').textContent = t.photoReq;
-        document.getElementById('photoLblMiss').textContent = t.photoMiss;
-        document.getElementById('btnBuyShortageDirect').textContent = t.buyShortage;
-        document.getElementById('btnShowFrame').textContent = t.showFrame;
-        document.getElementById('btnCancelPhotoModal').textContent = t.cancel;
-      }
-
-      const hasCloudKeys =
-        typeof LINK_HERE === 'string' &&
-        LINK_HERE.startsWith('http') &&
-        !LINK_HERE.includes('XXXX') &&
-        typeof KEY_HERE === 'string' &&
-        KEY_HERE.length > 20 &&
-        !KEY_HERE.includes('XXXX');
-
-      const sb = hasCloudKeys ? window.supabase.createClient(LINK_HERE, KEY_HERE) : null;
+      const isPlaceholderUrl = SUPABASE_URL.includes('example-project');
+      const isPlaceholderKey = /^X+$/i.test(SUPABASE_ANON_KEY);
+      const hasCloudKeys = SUPABASE_URL.startsWith('https://') && !isPlaceholderUrl && SUPABASE_ANON_KEY.length > 20 && !isPlaceholderKey;
+      const sb = hasCloudKeys ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
       const GRID_LIMIT = 1000000;
       const FIVE_MIN = 5 * 60 * 1000;
-      const PALETTE_KEY = 'grid1m_palette_v3';
+      const PALETTE_KEY = 'grid1m_palette_final_v1';
 
       const defaultPalette = ['#ef4444', '#f97316', '#eab308', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ffffff'];
       let paletteColors = JSON.parse(localStorage.getItem(PALETTE_KEY) || 'null') || [...defaultPalette];
@@ -1139,9 +897,12 @@
       let valVal = 0.45;
       let draggingSV = false;
 
+      // each cell: { c: color, ownerId: string|null, refundUntil: number }
+      // refundUntil is ONLY used for the owner's 5-minute refund window; other viewers always see active pixels until deleted.
       const state = { inventory: 0, cells: {} };
       let currentUser = null;
       let selectedPayMethod = 'card';
+      let rtChannel = null;
 
       let camX = 0;
       let camY = 0;
@@ -1179,15 +940,17 @@
       function detectViewportProfile() {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const prevProfile = document.body.classList.contains('is-desktop') ? 'desktop' : 'other';
         document.body.classList.remove('is-desktop', 'is-portrait');
-        if (vw >= 960 && vw > vh) {
-          document.body.classList.add('is-desktop');
-          if (prevProfile !== 'desktop' && cellPx === 18) cellPx = 22;
-        } else if (vh >= vw) {
-          document.body.classList.add('is-portrait');
-          if (prevProfile === 'desktop' && cellPx === 22) cellPx = 18;
-        }
+        if (vw >= 900 && vw > vh) document.body.classList.add('is-desktop');
+        else if (vh >= vw) document.body.classList.add('is-portrait');
+      }
+
+      function isMine(item) {
+        return Boolean(item && currentUser && item.ownerId === currentUser.id);
+      }
+
+      function canRefundToInventory(item, now = Date.now()) {
+        return Boolean(item && isMine(item) && Number(item.refundUntil || 0) > now);
       }
 
       function renderPaletteBar() {
@@ -1300,7 +1063,7 @@
 
       async function triggerGoogleLogin() {
         if (!sb) {
-          alert(t.missingKeys);
+          alert('يرجى وضع SUPABASE_URL و SUPABASE_ANON_KEY وتفعيل Google Provider أولاً.');
           return;
         }
         const { error } = await sb.auth.signInWithOAuth({
@@ -1322,7 +1085,7 @@
           return;
         }
         gate.style.display = 'none';
-        const fullName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || t.defaultUser;
+        const fullName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'مستخدم';
         const avatarUrl = user.user_metadata?.avatar_url;
 
         document.getElementById('userNameLabel').textContent = fullName;
@@ -1337,8 +1100,88 @@
         }
       }
 
+      function applyCellRow(row) {
+        const key = row.coord_key || `${row.x},${row.y}`;
+        const prev = state.cells[key];
+        const incomingRefund = Number(row.expires_at || 0);
+        // keep local refundUntil if already set by owner, otherwise use row value
+        const refundUntil = (prev && prev.ownerId === row.owner_id && prev.refundUntil > incomingRefund)
+          ? prev.refundUntil
+          : incomingRefund;
+
+        state.cells[key] = {
+          c: row.color,
+          ownerId: row.owner_id || null,
+          refundUntil
+        };
+      }
+
+      function setupRealtimeChannel() {
+        if (!sb) return;
+        if (rtChannel) {
+          sb.removeChannel(rtChannel);
+          rtChannel = null;
+        }
+
+        const liveBadge = document.getElementById('liveStatus');
+
+        rtChannel = sb.channel('grid1m_live_room', {
+          config: { broadcast: { ack: false } }
+        })
+        .on('broadcast', { event: 'cell_set' }, ({ payload }) => {
+          if (!payload || !Array.isArray(payload.items)) return;
+          for (const item of payload.items) {
+            applyCellRow(item);
+          }
+          render();
+        })
+        .on('broadcast', { event: 'cell_del' }, ({ payload }) => {
+          if (!payload || !Array.isArray(payload.keys)) return;
+          for (const k of payload.keys) {
+            delete state.cells[k];
+            if (activeCellKey === k) {
+              activeCellKey = null;
+              document.getElementById('inspectorBox').style.display = 'none';
+            }
+          }
+          render();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'board_cells' }, (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const oldKey = payload.old?.coord_key || (payload.old?.x !== undefined ? `${payload.old.x},${payload.old.y}` : null);
+            if (oldKey) {
+              delete state.cells[oldKey];
+              if (activeCellKey === oldKey) {
+                activeCellKey = null;
+                document.getElementById('inspectorBox').style.display = 'none';
+              }
+              render();
+            }
+          } else if (payload.new) {
+            applyCellRow(payload.new);
+            render();
+          }
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
+          if (currentUser && payload.new?.id === currentUser.id) {
+            state.inventory = Number(payload.new.inventory);
+            updateInventoryUI();
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            liveBadge.textContent = 'LIVE';
+            liveBadge.style.color = '#10b981';
+          } else {
+            liveBadge.textContent = 'SYNC';
+            liveBadge.style.color = '#eab308';
+          }
+        });
+      }
+
       async function initCloudSync() {
         if (!sb) return;
+        setupRealtimeChannel();
 
         sb.auth.onAuthStateChange(async (_event, session) => {
           if (session?.user) {
@@ -1354,44 +1197,25 @@
           await onUserAuthenticated(session.user);
         } else {
           applyUserHeader(null);
+          await fetchCloudBoard();
         }
-
-        sb.channel('public:realtime_sync')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'board_cells' }, (payload) => {
-            if (payload.eventType === 'DELETE') {
-              const delKey = payload.old?.coord_key || `${payload.old?.x},${payload.old?.y}`;
-              delete state.cells[delKey];
-            } else if (payload.new) {
-              const row = payload.new;
-              const key = row.coord_key || `${row.x},${row.y}`;
-              state.cells[key] = {
-                c: row.color,
-                o: currentUser && row.owner_id === currentUser.id ? 'me' : 'other',
-                exp: Number(row.expires_at)
-              };
-            }
-            render();
-          })
-          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
-            if (currentUser && payload.new.id === currentUser.id) {
-              state.inventory = Number(payload.new.inventory);
-              updateInventoryUI();
-            }
-          })
-          .subscribe();
       }
 
       async function fetchCloudBoard() {
         if (!sb) return;
-        const { data, error } = await sb.from('board_cells').select('*').limit(50000);
+        const { data, error } = await sb
+          .from('board_cells')
+          .select('*')
+          .limit(50000);
+
         if (!error && data) {
           const map = {};
           for (const row of data) {
             const key = row.coord_key || `${row.x},${row.y}`;
             map[key] = {
               c: row.color,
-              o: currentUser && row.owner_id === currentUser.id ? 'me' : 'other',
-              exp: Number(row.expires_at)
+              ownerId: row.owner_id || null,
+              refundUntil: Number(row.expires_at || 0)
             };
           }
           state.cells = map;
@@ -1409,14 +1233,13 @@
         if (prof) {
           state.inventory = Number(prof.inventory);
         } else {
-          await sb.from('profiles').upsert({
+          await sb.from('profiles').insert({
             id: user.id,
             email: user.email,
             full_name: fullName,
-            inventory: WELCOME_PIXELS
-          }, { onConflict: 'id', ignoreDuplicates: true });
-          const { data: refreshed } = await sb.from('profiles').select('inventory').eq('id', user.id).maybeSingle();
-          state.inventory = refreshed ? Number(refreshed.inventory) : WELCOME_PIXELS;
+            inventory: 0
+          });
+          state.inventory = 0;
         }
         updateInventoryUI();
         await fetchCloudBoard();
@@ -1433,14 +1256,34 @@
         await sb.from('profiles').update({ inventory: state.inventory }).eq('id', currentUser.id);
       }
 
-      async function upsertCloudCells(rows) {
-        if (!sb || !currentUser || rows.length === 0) return;
-        await sb.from('board_cells').upsert(rows, { onConflict: 'coord_key' });
+      async function pushCellsLive(rows) {
+        if (!rows || rows.length === 0) return;
+        if (rtChannel) {
+          rtChannel.send({
+            type: 'broadcast',
+            event: 'cell_set',
+            payload: { items: rows }
+          });
+        }
+        if (sb && currentUser) {
+          const { error } = await sb.from('board_cells').upsert(rows, { onConflict: 'coord_key' });
+          if (error) console.error('board_cells upsert error:', error.message);
+        }
       }
 
-      async function deleteCloudCells(keys) {
-        if (!sb || !currentUser || keys.length === 0) return;
-        await sb.from('board_cells').delete().in('coord_key', keys);
+      async function removeCellsLive(keys) {
+        if (!keys || keys.length === 0) return;
+        if (rtChannel) {
+          rtChannel.send({
+            type: 'broadcast',
+            event: 'cell_del',
+            payload: { keys }
+          });
+        }
+        if (sb && currentUser) {
+          const { error } = await sb.from('board_cells').delete().in('coord_key', keys).eq('owner_id', currentUser.id);
+          if (error) console.error('board_cells delete error:', error.message);
+        }
       }
 
       document.getElementById('btnSignOut').onclick = async () => {
@@ -1468,10 +1311,10 @@
       document.getElementById('confirmBuyBtn').onclick = async () => {
         if (!currentUser) return triggerGoogleLogin();
         const q = validInt(buyInput.value);
-        if (!q) return alert(t.invalidInt);
+        if (!q) return alert('أدخل عدداً صحيحاً موجباً.');
 
-        if (PAY_GATE_LINK) {
-          const url = new URL(PAY_GATE_LINK);
+        if (PAYMENT_CHECKOUT_URL) {
+          const url = new URL(PAYMENT_CHECKOUT_URL);
           url.searchParams.set('uid', currentUser.id);
           url.searchParams.set('squares', String(q));
           url.searchParams.set('method', selectedPayMethod);
@@ -1479,7 +1322,7 @@
           return;
         }
 
-        alert(t.payGatewayRequired);
+        alert('بوابة الدفع البنكي جاهزة للربط: أضف رابط بوابة الدفع في PAYMENT_CHECKOUT_URL لإتمام الدفع الفعلي وإضافة المربعات تلقائياً بعد التأكيد.');
       };
 
       function resize() {
@@ -1508,13 +1351,16 @@
       function render() {
         const w = boardArea.clientWidth;
         const h = boardArea.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
         ctx.fillStyle = cssVar('--canvas-bg');
         ctx.fillRect(0, 0, w, h);
 
-        const cols = Math.ceil(w / cellPx) + 1;
-        const rows = Math.ceil(h / cellPx) + 1;
-        const sx = Math.max(0, Math.floor(camX));
-        const sy = Math.max(0, Math.floor(camY));
+        const now = Date.now();
+        const cols = Math.ceil(w / cellPx) + 2;
+        const rows = Math.ceil(h / cellPx) + 2;
+        const sx = Math.max(0, Math.min(GRID_LIMIT - 1, Math.floor(camX)));
+        const sy = Math.max(0, Math.min(GRID_LIMIT - 1, Math.floor(camY)));
         const ex = Math.min(GRID_LIMIT, sx + cols);
         const ey = Math.min(GRID_LIMIT, sy + rows);
 
@@ -1548,7 +1394,7 @@
             const nextPx = Math.floor(ox + (x + 1 - sx) * cellPx);
             const nextPy = Math.floor(oy + (y + 1 - sy) * cellPx);
             ctx.fillStyle = item.c;
-            ctx.fillRect(px, py, nextPx - px, nextPy - py);
+            ctx.fillRect(px, py, Math.max(1, nextPx - px), Math.max(1, nextPy - py));
           }
         }
 
@@ -1572,8 +1418,10 @@
             const py = Math.floor(oy + (ay - sy) * cellPx);
             ctx.save();
             ctx.strokeStyle = cssVar('--accent');
+            ctx.shadowColor = cssVar('--accent');
+            ctx.shadowBlur = 10;
             ctx.lineWidth = 2;
-            ctx.strokeRect(px + 1, py + 1, cellPx - 2, cellPx - 2);
+            ctx.strokeRect(px + 1, py + 1, Math.max(1, cellPx - 2), Math.max(1, cellPx - 2));
             ctx.restore();
           }
         }
@@ -1596,7 +1444,10 @@
           ctx.save();
           ctx.fillStyle = bad > 0 ? 'rgba(244, 63, 94, 0.14)' : 'rgba(56, 189, 248, 0.14)';
           ctx.fillRect(fx, fy, fw, fh);
+
           ctx.strokeStyle = bad > 0 ? '#f43f5e' : cssVar('--accent');
+          ctx.shadowColor = bad > 0 ? '#f43f5e' : cssVar('--accent');
+          ctx.shadowBlur = 14;
           ctx.lineWidth = 2;
           ctx.strokeRect(fx + 1, fy + 1, Math.max(2, fw - 2), Math.max(2, fh - 2));
           ctx.restore();
@@ -1619,6 +1470,8 @@
         if (lassoScreenPts.length > 1) {
           ctx.save();
           ctx.strokeStyle = '#f43f5e';
+          ctx.shadowColor = '#f43f5e';
+          ctx.shadowBlur = 12;
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(lassoScreenPts[0].x, lassoScreenPts[0].y);
@@ -1708,8 +1561,10 @@
             didDrag = true;
             const gx = Math.floor(camX + sx / cellPx);
             const gy = Math.floor(camY + sy / cellPx);
-            stampAnchor.x = Math.max(0, Math.min(GRID_LIMIT - 1, gx));
-            stampAnchor.y = Math.max(0, Math.min(GRID_LIMIT - 1, gy));
+            const maxW = frameMeta ? frameMeta.w : 1;
+            const maxH = frameMeta ? frameMeta.h : 1;
+            stampAnchor.x = Math.max(0, Math.min(GRID_LIMIT - maxW, gx));
+            stampAnchor.y = Math.max(0, Math.min(GRID_LIMIT - maxH, gy));
             render();
             return;
           }
@@ -1779,7 +1634,7 @@
 
       function evaluateLassoSelection() {
         if (lassoScreenPts.length < 3) {
-          document.getElementById('lassoSummary').textContent = t.lassoIdle;
+          document.getElementById('lassoSummary').textContent = 'اسحب لتحديد مساحة أو دائرة حول المربعات';
           return;
         }
         const rect = boardArea.getBoundingClientRect();
@@ -1794,7 +1649,7 @@
           if (centerScreenX < 0 || centerScreenX > rect.width || centerScreenY < 0 || centerScreenY > rect.height) continue;
 
           if (pointInPolygon(centerScreenX, centerScreenY, lassoScreenPts)) {
-            if (item.o === 'me' && item.exp > now) {
+            if (canRefundToInventory(item, now)) {
               lassoDeletableKeys.push(k);
             } else {
               lassoLockedCount++;
@@ -1803,7 +1658,7 @@
         }
 
         document.getElementById('lassoSummary').textContent =
-          t.lassoResult(lassoDeletableKeys.length, lassoLockedCount);
+          `قابل للإرجاع: ${lassoDeletableKeys.length} | مثبّت/للغير: ${lassoLockedCount}`;
       }
 
       document.getElementById('btnLassoMode').onclick = () => {
@@ -1824,32 +1679,23 @@
           const now = Date.now();
           const toDelete = [];
           for (const k of lassoDeletableKeys) {
-            if (state.cells[k] && state.cells[k].o === 'me' && state.cells[k].exp > now) {
+            const item = state.cells[k];
+            if (canRefundToInventory(item, now)) {
               delete state.cells[k];
               toDelete.push(k);
             }
           }
           state.inventory += toDelete.length;
-          lassoScreenPts = [];
-          lassoDeletableKeys = [];
-          lassoLockedCount = 0;
-          lassoActive = false;
-          document.getElementById('btnLassoMode').classList.remove('active-tool');
-          document.getElementById('lassoBar').style.display = 'none';
-          updateInventoryUI();
           render();
-
-          await syncInventoryToCloud();
-          await deleteCloudCells(toDelete);
-        } else {
-          lassoScreenPts = [];
-          lassoDeletableKeys = [];
-          lassoLockedCount = 0;
-          lassoActive = false;
-          document.getElementById('btnLassoMode').classList.remove('active-tool');
-          document.getElementById('lassoBar').style.display = 'none';
-          render();
+          await Promise.all([syncInventoryToCloud(), removeCellsLive(toDelete)]);
         }
+        lassoScreenPts = [];
+        lassoDeletableKeys = [];
+        lassoLockedCount = 0;
+        lassoActive = false;
+        document.getElementById('btnLassoMode').classList.remove('active-tool');
+        document.getElementById('lassoBar').style.display = 'none';
+        render();
       };
 
       document.getElementById('lassoCancel').onclick = () => {
@@ -1870,10 +1716,10 @@
         const now = Date.now();
 
         if (existing) {
-          if (existing.o === 'me' && existing.exp > now) {
+          if (canRefundToInventory(existing, now)) {
             showInspector(k, x, y);
           } else {
-            alert(t.lockedCell(x + 1, y + 1));
+            alert(`المربع (${x + 1}, ${y + 1}) مثبّت أو مملوك لغيرك.`);
           }
           return;
         }
@@ -1883,23 +1729,21 @@
           return;
         }
 
-        const exp = now + FIVE_MIN;
+        const refundUntil = now + FIVE_MIN;
         state.inventory -= 1;
-        state.cells[k] = { c: curColor, o: 'me', exp };
-        updateInventoryUI();
+        state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
         render();
 
-        await Promise.all([
-          syncInventoryToCloud(),
-          upsertCloudCells([{
-            coord_key: k,
-            x,
-            y,
-            color: curColor,
-            owner_id: currentUser.id,
-            expires_at: exp
-          }])
-        ]);
+        const row = {
+          coord_key: k,
+          x,
+          y,
+          color: curColor,
+          owner_id: currentUser.id,
+          expires_at: refundUntil
+        };
+
+        await Promise.all([syncInventoryToCloud(), pushCellsLive([row])]);
       }
 
       function showInspector(k, x, y) {
@@ -1911,13 +1755,15 @@
       }
 
       function tickInspector() {
-        if (!activeCellKey || !state.cells[activeCellKey]) {
+        const item = activeCellKey ? state.cells[activeCellKey] : null;
+        if (!item) {
           document.getElementById('inspectorBox').style.display = 'none';
           activeCellKey = null;
           return;
         }
-        const rem = state.cells[activeCellKey].exp - Date.now();
+        const rem = Number(item.refundUntil || 0) - Date.now();
         if (rem <= 0) {
+          // 5-minute refund window ended: pixel stays locked/installed
           document.getElementById('inspectorBox').style.display = 'none';
           activeCellKey = null;
           render();
@@ -1932,20 +1778,16 @@
       setInterval(tickInspector, 1000);
 
       document.getElementById('inspRemove').onclick = async () => {
-        if (!activeCellKey || !state.cells[activeCellKey]) return;
-        if (state.cells[activeCellKey].exp <= Date.now()) return;
+        if (!activeCellKey) return;
+        const item = state.cells[activeCellKey];
+        if (!canRefundToInventory(item, Date.now())) return;
         const delKey = activeCellKey;
         delete state.cells[delKey];
         state.inventory += 1;
         activeCellKey = null;
         document.getElementById('inspectorBox').style.display = 'none';
-        updateInventoryUI();
         render();
-
-        await Promise.all([
-          syncInventoryToCloud(),
-          deleteCloudCells([delKey])
-        ]);
+        await Promise.all([syncInventoryToCloud(), removeCellsLive([delKey])]);
       };
 
       document.getElementById('inspHide').onclick = () => {
@@ -1968,7 +1810,7 @@
         const x = validInt(document.getElementById('inX').value, GRID_LIMIT);
         const y = validInt(document.getElementById('inY').value, GRID_LIMIT);
         if (!x || !y) {
-          alert(t.invalidRange);
+          alert('أدخل رقماً بين 1 و 1,000,000');
           return;
         }
         camX = x - 1;
@@ -2096,12 +1938,12 @@
         const lbl = document.getElementById('stampLabel');
         const btn = document.getElementById('pConfirm');
         if (conflicts > 0) {
-          lbl.textContent = t.stampConflict(conflicts.toLocaleString());
+          lbl.textContent = `تعارض في ${conflicts} مربع — اسحب الإطار لمكان فارغ`;
           lbl.style.color = '#f43f5e';
           btn.disabled = true;
           btn.style.opacity = '0.5';
         } else {
-          lbl.textContent = t.stampReady(frameMeta.pixels.length.toLocaleString());
+          lbl.textContent = `مربعات الصورة: ${frameMeta.pixels.length.toLocaleString()} — اسحب الإطار بإصبعك`;
           lbl.style.color = cssVar('--accent');
           btn.disabled = false;
           btn.style.opacity = '1';
@@ -2113,7 +1955,7 @@
         for (const p of frameMeta.pixels) {
           const tx = stampAnchor.x + p.dx;
           const ty = stampAnchor.y + p.dy;
-          if (tx < 0 || tx >= GRID_LIMIT || ty < 0 || ty >= GRID_LIMIT || state.cells[`${tx},${ty}`]) return;
+          if (tx < 0 || tx >= GRID_LIMIT || ty < 0 || ty >= GRID_LIMIT || Boolean(state.cells[`${tx},${ty}`])) return;
         }
 
         const req = frameMeta.pixels.length;
@@ -2136,33 +1978,28 @@
         const req = frameMeta.pixels.length;
         if (state.inventory < req) return;
         const now = Date.now();
-        const exp = now + FIVE_MIN;
+        const refundUntil = now + FIVE_MIN;
         const cloudBatch = [];
 
         for (const p of frameMeta.pixels) {
           const tx = stampAnchor.x + p.dx;
           const ty = stampAnchor.y + p.dy;
           const k = `${tx},${ty}`;
-          state.cells[k] = { c: p.color, o: 'me', exp };
+          state.cells[k] = { c: p.color, ownerId: currentUser ? currentUser.id : null, refundUntil };
           cloudBatch.push({
             coord_key: k,
             x: tx,
             y: ty,
             color: p.color,
             owner_id: currentUser ? currentUser.id : null,
-            expires_at: exp
+            expires_at: refundUntil
           });
         }
         state.inventory -= req;
         frameMeta = null;
         chosenImg = null;
-        updateInventoryUI();
         render();
-
-        await Promise.all([
-          syncInventoryToCloud(),
-          upsertCloudCells(cloudBatch)
-        ]);
+        await Promise.all([syncInventoryToCloud(), pushCellsLive(cloudBatch)]);
       }
 
       document.getElementById('pCancel').onclick = () => {
@@ -2179,7 +2016,7 @@
         const html = document.documentElement;
         const isDark = html.getAttribute('data-theme') === 'dark';
         html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-        themeBtn.textContent = isDark ? t.darkMode : t.lightMode;
+        themeBtn.textContent = isDark ? 'ليلي' : 'صباحي';
         render();
       };
 
@@ -2188,7 +2025,6 @@
 
       document.getElementById('btnBuy').onclick = () => openModal('modalBuy');
 
-      applyBrowserLanguage();
       renderPaletteBar();
       updateInventoryUI();
       resize();
