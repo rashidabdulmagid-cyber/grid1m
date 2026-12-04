@@ -878,8 +878,8 @@
       const SUPABASE_ANON_KEY = (window.APP_CONFIG?.SUPABASE_ANON_KEY || '').trim();
       const PAYMENT_CHECKOUT_URL = (window.APP_CONFIG?.PAYMENT_CHECKOUT_URL || '').trim();
 
-      const isPlaceholderUrl = SUPABASE_URL.includes('example-project');
-      const isPlaceholderKey = /^X+$/i.test(SUPABASE_ANON_KEY);
+      const isPlaceholderUrl = !SUPABASE_URL || SUPABASE_URL.includes('example-project') || SUPABASE_URL.includes('supdbase.co');
+      const isPlaceholderKey = !SUPABASE_ANON_KEY || /^X+$/i.test(SUPABASE_ANON_KEY);
       const hasCloudKeys = SUPABASE_URL.startsWith('https://') && !isPlaceholderUrl && SUPABASE_ANON_KEY.length > 20 && !isPlaceholderKey;
       const sb = hasCloudKeys ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
@@ -898,11 +898,11 @@
       let draggingSV = false;
 
       // each cell: { c: color, ownerId: string|null, refundUntil: number }
-      // refundUntil is ONLY used for the owner's 5-minute refund window; other viewers always see active pixels until deleted.
       const state = { inventory: 0, cells: {} };
       let currentUser = null;
       let selectedPayMethod = 'card';
       let rtChannel = null;
+      let isSyncingBoard = false;
 
       let camX = 0;
       let camY = 0;
@@ -1063,7 +1063,7 @@
 
       async function triggerGoogleLogin() {
         if (!sb) {
-          alert('يرجى وضع SUPABASE_URL و SUPABASE_ANON_KEY وتفعيل Google Provider أولاً.');
+          alert('يرجى وضع SUPABASE_URL و SUPABASE_ANON_KEY الحقيقيين في أعلى الملف ثم حفظه.');
           return;
         }
         const { error } = await sb.auth.signInWithOAuth({
@@ -1100,18 +1100,31 @@
         }
       }
 
-      function applyCellRow(row) {
-        const key = row.coord_key || `${row.x},${row.y}`;
-        const prev = state.cells[key];
-        const incomingRefund = Number(row.expires_at || 0);
-        // keep local refundUntil if already set by owner, otherwise use row value
-        const refundUntil = (prev && prev.ownerId === row.owner_id && prev.refundUntil > incomingRefund)
-          ? prev.refundUntil
-          : incomingRefund;
-
-        state.cells[key] = {
+      function normalizeCellRow(row) {
+        if (!row) return null;
+        const x = Number(row.x);
+        const y = Number(row.y);
+        const key = row.coord_key || (Number.isFinite(x) && Number.isFinite(y) ? `${x},${y}` : null);
+        if (!key || !row.color) return null;
+        return {
+          key,
           c: row.color,
           ownerId: row.owner_id || null,
+          refundUntil: Number(row.expires_at || 0)
+        };
+      }
+
+      function applyCellRow(row) {
+        const parsed = normalizeCellRow(row);
+        if (!parsed) return;
+        const prev = state.cells[parsed.key];
+        const refundUntil = (prev && prev.ownerId === parsed.ownerId && prev.refundUntil > parsed.refundUntil)
+          ? prev.refundUntil
+          : parsed.refundUntil;
+
+        state.cells[parsed.key] = {
+          c: parsed.c,
+          ownerId: parsed.ownerId,
           refundUntil
         };
       }
@@ -1162,10 +1175,13 @@
             render();
           }
         })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
-          if (currentUser && payload.new?.id === currentUser.id) {
-            state.inventory = Number(payload.new.inventory);
-            updateInventoryUI();
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
+          if (currentUser && payload.new?.id === currentUser.id && payload.new.inventory !== undefined && !isSyncingBoard) {
+            const dbInv = Number(payload.new.inventory);
+            if (Number.isFinite(dbInv) && dbInv >= 0) {
+              state.inventory = dbInv;
+              updateInventoryUI();
+            }
           }
         })
         .subscribe((status) => {
@@ -1180,7 +1196,11 @@
       }
 
       async function initCloudSync() {
-        if (!sb) return;
+        if (!sb) {
+          document.getElementById('liveStatus').textContent = 'OFFLINE';
+          document.getElementById('liveStatus').style.color = '#f43f5e';
+          return;
+        }
         setupRealtimeChannel();
 
         sb.auth.onAuthStateChange(async (_event, session) => {
@@ -1208,14 +1228,25 @@
           .select('*')
           .limit(50000);
 
-        if (!error && data) {
+        if (error) {
+          console.error('fetchCloudBoard error:', error.message);
+          return;
+        }
+
+        if (Array.isArray(data)) {
           const map = {};
           for (const row of data) {
-            const key = row.coord_key || `${row.x},${row.y}`;
-            map[key] = {
-              c: row.color,
-              ownerId: row.owner_id || null,
-              refundUntil: Number(row.expires_at || 0)
+            const parsed = normalizeCellRow(row);
+            if (!parsed) continue;
+            const prev = state.cells[parsed.key];
+            const refundUntil = (prev && prev.ownerId === parsed.ownerId && prev.refundUntil > parsed.refundUntil)
+              ? prev.refundUntil
+              : parsed.refundUntil;
+
+            map[parsed.key] = {
+              c: parsed.c,
+              ownerId: parsed.ownerId,
+              refundUntil
             };
           }
           state.cells = map;
@@ -1229,32 +1260,61 @@
         if (!sb) return;
 
         const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
-        const { data: prof } = await sb.from('profiles').select('inventory').eq('id', user.id).maybeSingle();
         const STARTING_PIXELS = 10;
-        if (prof) {
+
+        // قراءة الرصيد الفعلي من السيرفر أولاً؛ لا يُمنح 10 إلا عند إنشاء حساب جديد لأول مرة
+        const { data: prof, error: profErr } = await sb
+          .from('profiles')
+          .select('inventory')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (!profErr && prof && prof.inventory !== null && prof.inventory !== undefined) {
           state.inventory = Number(prof.inventory);
         } else {
-          await sb.from('profiles').insert({
-            id: user.id,
-            email: user.email,
-            full_name: fullName,
-            inventory: STARTING_PIXELS
-          });
-          state.inventory = STARTING_PIXELS;
+          const { data: inserted, error: insErr } = await sb
+            .from('profiles')
+            .upsert({
+              id: user.id,
+              email: user.email,
+              full_name: fullName,
+              inventory: STARTING_PIXELS
+            }, { onConflict: 'id', ignoreDuplicates: true })
+            .select('inventory')
+            .maybeSingle();
+
+          if (!insErr && inserted && inserted.inventory !== null && inserted.inventory !== undefined) {
+            state.inventory = Number(inserted.inventory);
+          } else {
+            const { data: recheck } = await sb
+              .from('profiles')
+              .select('inventory')
+              .eq('id', user.id)
+              .maybeSingle();
+            state.inventory = recheck && recheck.inventory !== null && recheck.inventory !== undefined
+              ? Number(recheck.inventory)
+              : STARTING_PIXELS;
+          }
         }
+
         updateInventoryUI();
         await fetchCloudBoard();
       }
 
       function updateInventoryUI() {
-        document.getElementById('uiInv').textContent = state.inventory.toLocaleString();
-        document.getElementById('accInv').textContent = state.inventory.toLocaleString();
+        const safeInv = Number.isFinite(state.inventory) ? state.inventory : 0;
+        document.getElementById('uiInv').textContent = safeInv.toLocaleString();
+        document.getElementById('accInv').textContent = safeInv.toLocaleString();
       }
 
       async function syncInventoryToCloud() {
         updateInventoryUI();
         if (!sb || !currentUser) return;
-        await sb.from('profiles').update({ inventory: state.inventory }).eq('id', currentUser.id);
+        const { error } = await sb
+          .from('profiles')
+          .update({ inventory: state.inventory })
+          .eq('id', currentUser.id);
+        if (error) console.error('profiles update error:', error.message);
       }
 
       async function pushCellsLive(rows) {
@@ -1357,7 +1417,6 @@
         ctx.fillStyle = cssVar('--canvas-bg');
         ctx.fillRect(0, 0, w, h);
 
-        const now = Date.now();
         const cols = Math.ceil(w / cellPx) + 2;
         const rows = Math.ceil(h / cellPx) + 2;
         const sx = Math.max(0, Math.min(GRID_LIMIT - 1, Math.floor(camX)));
@@ -1686,9 +1745,16 @@
               toDelete.push(k);
             }
           }
-          state.inventory += toDelete.length;
-          render();
-          await Promise.all([syncInventoryToCloud(), removeCellsLive(toDelete)]);
+          if (toDelete.length > 0) {
+            isSyncingBoard = true;
+            state.inventory += toDelete.length;
+            render();
+            try {
+              await Promise.all([syncInventoryToCloud(), removeCellsLive(toDelete)]);
+            } finally {
+              isSyncingBoard = false;
+            }
+          }
         }
         lassoScreenPts = [];
         lassoDeletableKeys = [];
@@ -1731,6 +1797,7 @@
         }
 
         const refundUntil = now + FIVE_MIN;
+        isSyncingBoard = true;
         state.inventory -= 1;
         state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
         render();
@@ -1744,7 +1811,11 @@
           expires_at: refundUntil
         };
 
-        await Promise.all([syncInventoryToCloud(), pushCellsLive([row])]);
+        try {
+          await Promise.all([syncInventoryToCloud(), pushCellsLive([row])]);
+        } finally {
+          isSyncingBoard = false;
+        }
       }
 
       function showInspector(k, x, y) {
@@ -1764,7 +1835,6 @@
         }
         const rem = Number(item.refundUntil || 0) - Date.now();
         if (rem <= 0) {
-          // 5-minute refund window ended: pixel stays locked/installed
           document.getElementById('inspectorBox').style.display = 'none';
           activeCellKey = null;
           render();
@@ -1783,12 +1853,17 @@
         const item = state.cells[activeCellKey];
         if (!canRefundToInventory(item, Date.now())) return;
         const delKey = activeCellKey;
+        isSyncingBoard = true;
         delete state.cells[delKey];
         state.inventory += 1;
         activeCellKey = null;
         document.getElementById('inspectorBox').style.display = 'none';
         render();
-        await Promise.all([syncInventoryToCloud(), removeCellsLive([delKey])]);
+        try {
+          await Promise.all([syncInventoryToCloud(), removeCellsLive([delKey])]);
+        } finally {
+          isSyncingBoard = false;
+        }
       };
 
       document.getElementById('inspHide').onclick = () => {
@@ -1996,11 +2071,16 @@
             expires_at: refundUntil
           });
         }
+        isSyncingBoard = true;
         state.inventory -= req;
         frameMeta = null;
         chosenImg = null;
         render();
-        await Promise.all([syncInventoryToCloud(), pushCellsLive(cloudBatch)]);
+        try {
+          await Promise.all([syncInventoryToCloud(), pushCellsLive(cloudBatch)]);
+        } finally {
+          isSyncingBoard = false;
+        }
       }
 
       document.getElementById('pCancel').onclick = () => {
