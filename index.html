@@ -1230,6 +1230,7 @@
 
         const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
         const { data: prof } = await sb.from('profiles').select('inventory').eq('id', user.id).maybeSingle();
+        const STARTING_PIXELS = 10;
         if (prof) {
           state.inventory = Number(prof.inventory);
         } else {
@@ -1237,9 +1238,9 @@
             id: user.id,
             email: user.email,
             full_name: fullName,
-            inventory: 0
+            inventory: STARTING_PIXELS
           });
-          state.inventory = 0;
+          state.inventory = STARTING_PIXELS;
         }
         updateInventoryUI();
         await fetchCloudBoard();
