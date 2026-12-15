@@ -75,11 +75,23 @@
       user-select: none;
     }
 
+    @keyframes cellShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake-anim {
+      animation: cellShake 0.35s ease;
+    }
+
     .auth-gate {
       position: fixed;
       inset: 0;
       background: radial-gradient(circle at top, rgba(56, 189, 248, 0.14), var(--bg-app) 65%);
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
@@ -183,6 +195,12 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
+    .inv-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .inv-badge {
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
@@ -199,6 +217,28 @@
       font-family: 'Inter', sans-serif;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
+    }
+
+    .lock-toggle-btn {
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+
+    .lock-toggle-btn.locked {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: var(--danger);
+      color: #fda4af;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
     }
 
     .nav-actions {
@@ -512,7 +552,9 @@
       border-radius: 16px;
       padding: 20px;
       width: 100%;
-      max-width: 410px;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
       box-shadow: var(--glow-strong);
     }
 
@@ -637,6 +679,47 @@
       box-shadow: var(--glow);
     }
 
+    .img-filter-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+
+    .img-filter-colors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .filter-color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .filter-color-chip.excluded {
+      opacity: 0.45;
+      text-decoration: line-through;
+      border-color: var(--danger);
+    }
+
+    .filter-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+
     .summary-card {
       background: var(--bg-elevated);
       border: 1px solid var(--border);
@@ -650,6 +733,13 @@
     .alert-red {
       color: var(--danger);
       font-weight: 700;
+    }
+
+    .status-msg {
+      font-size: 12px;
+      margin-bottom: 8px;
+      min-height: 18px;
+      font-weight: 600;
     }
 
     .modal-buttons {
@@ -699,13 +789,20 @@
       <span class="live-pill" id="liveStatus">LIVE</span>
     </div>
 
-    <div class="inv-badge">
-      <span>المربعات</span>
-      <strong id="uiInv">0</strong>
+    <div class="inv-group">
+      <div class="inv-badge">
+        <span>المربعات</span>
+        <strong id="uiInv">0</strong>
+      </div>
+      <button class="lock-toggle-btn" id="btnLockToggle" title="قفل/فتح المربعات">
+        <span id="lockIcon">🔓</span>
+        <span id="lockText">مفتوح</span>
+      </button>
     </div>
 
     <div class="nav-actions">
       <button class="btn btn-primary" id="btnBuy">شراء مربعات</button>
+      <button class="btn" id="btnPromo">كوبون</button>
       <button class="btn" id="btnAddPhoto">إضافة صورة</button>
       <button class="btn" id="btnLassoMode">تحديد وحذف</button>
 
@@ -784,7 +881,7 @@
 
   <div class="modal-backdrop" id="modalBuy">
     <div class="modal-panel">
-      <h3>شراء مربعات (دفع إلكتروني آمن)</h3>
+      <h3>شراء مربعات (تسعيرة: 1$ = 5 مربعات)</h3>
       <p>اختر وسيلة الدفع لإضافة المربعات فوراً بعد التحقق:</p>
 
       <div class="pay-methods-grid" id="payMethodsGrid">
@@ -793,16 +890,29 @@
         <button class="pay-method-btn" data-method="bank">تحويل / مدى</button>
       </div>
 
-      <input type="number" id="buyInput" class="text-input" min="1" max="1000000000" value="10" />
+      <input type="number" id="buyInput" class="text-input" min="1" max="1000000000" value="5" />
 
       <div class="summary-card">
-        <div>عدد المربعات: <strong id="buyCountTxt">10</strong> مربع</div>
-        <div>المبلغ الإجمالي: <strong id="buyPriceTxt" style="color:var(--accent);">$10.00</strong></div>
+        <div>عدد المربعات: <strong id="buyCountTxt">5</strong> مربع</div>
+        <div>المبلغ الإجمالي: <strong id="buyPriceTxt" style="color:var(--accent);">$1.00</strong></div>
       </div>
 
       <div class="modal-buttons">
         <button class="btn btn-primary" id="confirmBuyBtn">متابعة للدفع الحقيقي</button>
         <button class="btn" onclick="closeModal('modalBuy')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalPromo">
+    <div class="modal-panel">
+      <h3>إدخال رمز الكوبون</h3>
+      <p>أدخل رمز الكوبون لصرفه لمرة واحدة وإضافة المربعات إلى رصيدك:</p>
+      <input type="text" id="promoInput" class="text-input" placeholder="اكتب رمز الكوبون هنا" autocomplete="off" />
+      <div class="status-msg" id="promoStatusMsg"></div>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" id="btnRedeemPromo">تفعيل الكوبون</button>
+        <button class="btn" onclick="closeModal('modalPromo')">إغلاق</button>
       </div>
     </div>
   </div>
@@ -844,8 +954,8 @@
 
   <div class="modal-backdrop" id="modalPhotoLevels">
     <div class="modal-panel">
-      <h3>مستوى وضوح الصورة (1 إلى 5)</h3>
-      <p>1 أقل وضوحاً ومربعات أقل — 5 أعلى وضوحاً وتفاصيل أدق:</p>
+      <h3>مستوى وضوح الصورة وتحديد الأجزاء (1$ = 5 مربعات)</h3>
+      <p>1 أقل وضوحاً ومربعات أقل — 5 أعلى وضوحاً وتفاصيل أدق. اضغط على أي لون لاستبعاده أو إرجاعه:</p>
       <div class="levels-grid">
         <button class="level-btn" data-w="8">1</button>
         <button class="level-btn active" data-w="16">2</button>
@@ -853,12 +963,22 @@
         <button class="level-btn" data-w="36">4</button>
         <button class="level-btn" data-w="52">5</button>
       </div>
+
+      <div class="img-filter-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>ألوان/أجزاء الصورة:</strong>
+          <button class="btn" style="padding:3px 8px; font-size:11px;" id="btnResetExcludedColors">إعادة الكل</button>
+        </div>
+        <div class="img-filter-colors" id="photoColorChips"></div>
+      </div>
+
       <div class="summary-card">
         <div>الأبعاد: <strong id="photoDims">16 × 16</strong></div>
         <div>مربعاتك المتوفرة: <strong id="photoHave">0</strong></div>
         <div>المربعات المطلوبة للصورة: <strong id="photoReq">0</strong></div>
+        <div>التكلفة التقديرية (1$ = 5 مربعات): <strong id="photoEstPrice" style="color:var(--accent);">$0.00</strong></div>
         <div id="photoShortageRow" style="display:none;">
-          <span class="alert-red">المتبقي المطلوب: <span id="photoMiss">0</span> مربع — السعر: $<span id="photoMissPrice">0</span></span>
+          <span class="alert-red">المتبقي المطلوب: <span id="photoMiss">0</span> مربع — السعر: $<span id="photoMissPrice">0.00</span></span>
         </div>
       </div>
       <div class="modal-buttons">
@@ -880,17 +1000,24 @@
 
       const isPlaceholderUrl = !SUPABASE_URL || SUPABASE_URL.includes('example-project') || SUPABASE_URL.includes('supdbase.co');
       const isPlaceholderKey = !SUPABASE_ANON_KEY || /^X+$/i.test(SUPABASE_ANON_KEY);
-      const hasCloudKeys = SUPABASE_URL.startsWith('https://') && !isPlaceholderUrl && SUPABASE_ANON_KEY.length > 20 && !isPlaceholderKey;
+      const hasCloudKeys = SUPABASE_URL.startsWith('https://') && !isPlaceholderUrl && SUPABASE_ANON_KEY.length > 10 && !isPlaceholderKey;
       const sb = hasCloudKeys ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
       const GRID_LIMIT = 1000000;
       const FIVE_MIN = 5 * 60 * 1000;
+      const PIXELS_PER_DOLLAR = 5;
       const PALETTE_KEY = 'grid1m_palette_final_v1';
+      const LOCK_STATE_KEY = 'grid1m_board_locked_v1';
 
       const defaultPalette = ['#ef4444', '#f97316', '#eab308', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ffffff'];
       let paletteColors = JSON.parse(localStorage.getItem(PALETTE_KEY) || 'null') || [...defaultPalette];
       let draftPalette = [...paletteColors];
       let draftSlotIndex = 0;
+
+      // القفل مفتوح افتراضياً، ويبقى مغلقاً حتى بعد الخروج والعودة
+      let isBoardLocked = localStorage.getItem(LOCK_STATE_KEY) === 'true';
+      let shakeTargetKey = null;
+      let shakeTimer = null;
 
       let hueVal = 140;
       let satVal = 0.85;
@@ -912,6 +1039,8 @@
 
       let chosenImg = null;
       let chosenWidth = 16;
+      let rawPhotoPixels = [];
+      let excludedColors = new Set();
       let frameMeta = null;
       let frameModeActive = false;
       let draggingFrame = false;
@@ -926,6 +1055,10 @@
       const canvas = document.getElementById('boardCanvas');
       const ctx = canvas.getContext('2d', { alpha: false });
       const boardArea = document.getElementById('boardArea');
+
+      function formatDollarPrice(pixelCount) {
+        return `$${(Number(pixelCount || 0) / PIXELS_PER_DOLLAR).toFixed(2)}`;
+      }
 
       function validInt(v, max = 1000000000) {
         const n = Number(v);
@@ -943,6 +1076,44 @@
         document.body.classList.remove('is-desktop', 'is-portrait');
         if (vw >= 900 && vw > vh) document.body.classList.add('is-desktop');
         else if (vh >= vw) document.body.classList.add('is-portrait');
+      }
+
+      function updateLockButtonUI() {
+        const btn = document.getElementById('btnLockToggle');
+        const icon = document.getElementById('lockIcon');
+        const txt = document.getElementById('lockText');
+        if (isBoardLocked) {
+          btn.classList.add('locked');
+          icon.textContent = '🔒';
+          txt.textContent = 'مغلق';
+        } else {
+          btn.classList.remove('locked');
+          icon.textContent = '🔓';
+          txt.textContent = 'مفتوح';
+        }
+      }
+
+      document.getElementById('btnLockToggle').onclick = () => {
+        isBoardLocked = !isBoardLocked;
+        localStorage.setItem(LOCK_STATE_KEY, String(isBoardLocked));
+        updateLockButtonUI();
+      };
+
+      function triggerShakeOnCell(key) {
+        shakeTargetKey = key;
+        boardArea.classList.remove('shake-anim');
+        void boardArea.offsetWidth;
+        boardArea.classList.add('shake-anim');
+        if (navigator.vibrate) {
+          navigator.vibrate([45, 30, 45]);
+        }
+        clearTimeout(shakeTimer);
+        shakeTimer = setTimeout(() => {
+          shakeTargetKey = null;
+          boardArea.classList.remove('shake-anim');
+          render();
+        }, 420);
+        render();
       }
 
       function isMine(item) {
@@ -1069,8 +1240,7 @@
         const { error } = await sb.auth.signInWithOAuth({
           provider: 'google',
           options: {
-            redirectTo: window.location.origin + window.location.pathname,
-            queryParams: { prompt: 'select_account' }
+            redirectTo: window.location.origin + window.location.pathname
           }
         });
         if (error) alert(error.message);
@@ -1203,22 +1373,29 @@
         }
         setupRealtimeChannel();
 
-        sb.auth.onAuthStateChange(async (_event, session) => {
-          if (session?.user) {
-            await onUserAuthenticated(session.user);
-          } else {
-            currentUser = null;
-            applyUserHeader(null);
-          }
-        });
-
         const { data: { session } } = await sb.auth.getSession();
         if (session?.user) {
+          currentUser = session.user;
+          applyUserHeader(session.user);
           await onUserAuthenticated(session.user);
         } else {
           applyUserHeader(null);
           await fetchCloudBoard();
         }
+
+        sb.auth.onAuthStateChange(async (_event, nextSession) => {
+          if (nextSession?.user) {
+            if (!currentUser || currentUser.id !== nextSession.user.id) {
+              await onUserAuthenticated(nextSession.user);
+            } else {
+              currentUser = nextSession.user;
+              applyUserHeader(nextSession.user);
+            }
+          } else if (_event === 'SIGNED_OUT') {
+            currentUser = null;
+            applyUserHeader(null);
+          }
+        });
       }
 
       async function fetchCloudBoard() {
@@ -1259,10 +1436,6 @@
         applyUserHeader(user);
         if (!sb) return;
 
-        const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
-        const STARTING_PIXELS = 10;
-
-        // قراءة الرصيد الفعلي من السيرفر أولاً؛ لا يُمنح 10 إلا عند إنشاء حساب جديد لأول مرة
         const { data: prof, error: profErr } = await sb
           .from('profiles')
           .select('inventory')
@@ -1271,30 +1444,6 @@
 
         if (!profErr && prof && prof.inventory !== null && prof.inventory !== undefined) {
           state.inventory = Number(prof.inventory);
-        } else {
-          const { data: inserted, error: insErr } = await sb
-            .from('profiles')
-            .upsert({
-              id: user.id,
-              email: user.email,
-              full_name: fullName,
-              inventory: STARTING_PIXELS
-            }, { onConflict: 'id', ignoreDuplicates: true })
-            .select('inventory')
-            .maybeSingle();
-
-          if (!insErr && inserted && inserted.inventory !== null && inserted.inventory !== undefined) {
-            state.inventory = Number(inserted.inventory);
-          } else {
-            const { data: recheck } = await sb
-              .from('profiles')
-              .select('inventory')
-              .eq('id', user.id)
-              .maybeSingle();
-            state.inventory = recheck && recheck.inventory !== null && recheck.inventory !== undefined
-              ? Number(recheck.inventory)
-              : STARTING_PIXELS;
-          }
         }
 
         updateInventoryUI();
@@ -1307,45 +1456,105 @@
         document.getElementById('accInv').textContent = safeInv.toLocaleString();
       }
 
-      async function syncInventoryToCloud() {
-        updateInventoryUI();
+      async function refreshInventoryFromServer() {
         if (!sb || !currentUser) return;
-        const { error } = await sb
+        const { data } = await sb
           .from('profiles')
-          .update({ inventory: state.inventory })
-          .eq('id', currentUser.id);
-        if (error) console.error('profiles update error:', error.message);
-      }
-
-      async function pushCellsLive(rows) {
-        if (!rows || rows.length === 0) return;
-        if (rtChannel) {
-          rtChannel.send({
-            type: 'broadcast',
-            event: 'cell_set',
-            payload: { items: rows }
-          });
-        }
-        if (sb && currentUser) {
-          const { error } = await sb.from('board_cells').upsert(rows, { onConflict: 'coord_key' });
-          if (error) console.error('board_cells upsert error:', error.message);
+          .select('inventory')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+        if (data && data.inventory !== null && data.inventory !== undefined) {
+          state.inventory = Number(data.inventory);
+          updateInventoryUI();
         }
       }
 
-      async function removeCellsLive(keys) {
-        if (!keys || keys.length === 0) return;
-        if (rtChannel) {
-          rtChannel.send({
-            type: 'broadcast',
-            event: 'cell_del',
-            payload: { keys }
-          });
+      async function placePixelsViaServer(cellsPayload) {
+        if (!sb || !currentUser) return { ok: false, error: 'NOT_AUTHENTICATED' };
+        const { data, error } = await sb.rpc('place_pixels_atomic', { p_cells: cellsPayload });
+        if (error) return { ok: false, error: error.message };
+        if (typeof data === 'number') {
+          state.inventory = data;
+          updateInventoryUI();
+        } else {
+          await refreshInventoryFromServer();
         }
-        if (sb && currentUser) {
-          const { error } = await sb.from('board_cells').delete().in('coord_key', keys).eq('owner_id', currentUser.id);
-          if (error) console.error('board_cells delete error:', error.message);
-        }
+        return { ok: true };
       }
+
+      async function refundPixelsViaServer(keys) {
+        if (!sb || !currentUser) return { ok: false, error: 'NOT_AUTHENTICATED' };
+        const { data, error } = await sb.rpc('refund_pixels_atomic', { p_keys: keys });
+        if (error) return { ok: false, error: error.message };
+        if (typeof data === 'number') {
+          state.inventory = data;
+          updateInventoryUI();
+        } else {
+          await refreshInventoryFromServer();
+        }
+        return { ok: true };
+      }
+
+      function broadcastCells(rows) {
+        if (!rows || rows.length === 0 || !rtChannel) return;
+        rtChannel.send({
+          type: 'broadcast',
+          event: 'cell_set',
+          payload: { items: rows }
+        });
+      }
+
+      function broadcastDeleteCells(keys) {
+        if (!keys || keys.length === 0 || !rtChannel) return;
+        rtChannel.send({
+          type: 'broadcast',
+          event: 'cell_del',
+          payload: { keys }
+        });
+      }
+
+      // الكوبونات
+      document.getElementById('btnPromo').onclick = () => {
+        document.getElementById('promoInput').value = '';
+        document.getElementById('promoStatusMsg').textContent = '';
+        openModal('modalPromo');
+      };
+
+      document.getElementById('btnRedeemPromo').onclick = async () => {
+        const msgEl = document.getElementById('promoStatusMsg');
+        if (!currentUser) {
+          closeModal('modalPromo');
+          return triggerGoogleLogin();
+        }
+        const code = (document.getElementById('promoInput').value || '').trim();
+        if (!code) {
+          msgEl.style.color = 'var(--danger)';
+          msgEl.textContent = 'أدخل رمز الكوبون أولاً.';
+          return;
+        }
+        if (!sb) {
+          msgEl.style.color = 'var(--danger)';
+          msgEl.textContent = 'السيرفر غير متصل.';
+          return;
+        }
+
+        msgEl.style.color = 'var(--accent)';
+        msgEl.textContent = 'جاري التحقق من الكوبون...';
+
+        const { data, error } = await sb.rpc('redeem_promo_code', { p_code: code });
+        if (error) {
+          msgEl.style.color = 'var(--danger)';
+          msgEl.textContent = `تعذر تفعيل الكوبون: ${error.message}`;
+          return;
+        }
+
+        await refreshInventoryFromServer();
+        msgEl.style.color = 'var(--success)';
+        msgEl.textContent = typeof data === 'number'
+          ? `تم تفعيل الكوبون بنجاح! رصيدك الحالي: ${data.toLocaleString()} مربع.`
+          : 'تم تفعيل الكوبون وإضافة النقاط بنجاح!';
+        document.getElementById('promoInput').value = '';
+      };
 
       document.getElementById('btnSignOut').onclick = async () => {
         if (sb) await sb.auth.signOut();
@@ -1366,7 +1575,7 @@
       buyInput.addEventListener('input', () => {
         const q = validInt(buyInput.value) || 0;
         document.getElementById('buyCountTxt').textContent = q.toLocaleString();
-        document.getElementById('buyPriceTxt').textContent = `$${q.toLocaleString()}.00`;
+        document.getElementById('buyPriceTxt').textContent = formatDollarPrice(q);
       });
 
       document.getElementById('confirmBuyBtn').onclick = async () => {
@@ -1378,12 +1587,13 @@
           const url = new URL(PAYMENT_CHECKOUT_URL);
           url.searchParams.set('uid', currentUser.id);
           url.searchParams.set('squares', String(q));
+          url.searchParams.set('rate', String(PIXELS_PER_DOLLAR));
           url.searchParams.set('method', selectedPayMethod);
           window.location.href = url.toString();
           return;
         }
 
-        alert('بوابة الدفع البنكي جاهزة للربط: أضف رابط بوابة الدفع في PAYMENT_CHECKOUT_URL لإتمام الدفع الفعلي وإضافة المربعات تلقائياً بعد التأكيد.');
+        alert(`تسعيرة الشراء: 1$ = 5 مربعات (${formatDollarPrice(q)} لعدد ${q.toLocaleString()} مربع). أضف رابط بوابة الدفع في PAYMENT_CHECKOUT_URL لإتمام الدفع الفعلي.`);
       };
 
       function resize() {
@@ -1471,6 +1681,20 @@
           }
         }
 
+        if (shakeTargetKey) {
+          const [shX, shY] = shakeTargetKey.split(',').map(Number);
+          if (shX >= sx && shX < ex && shY >= sy && shY < ey) {
+            const jitter = Math.sin(Date.now() * 0.08) * 4;
+            const px = Math.floor(ox + (shX - sx) * cellPx + jitter);
+            const py = Math.floor(oy + (shY - sy) * cellPx);
+            ctx.save();
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(px, py, Math.max(2, cellPx), Math.max(2, cellPx));
+            ctx.restore();
+          }
+        }
+
         if (activeCellKey && state.cells[activeCellKey]) {
           const [ax, ay] = activeCellKey.split(',').map(Number);
           if (ax >= sx && ax < ex && ay >= sy && ay < ey) {
@@ -1553,6 +1777,18 @@
       let lastSinglePt = null;
       let didDrag = false;
 
+      function screenToGridCoord(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        return {
+          sx,
+          sy,
+          gx: Math.floor(camX + sx / cellPx),
+          gy: Math.floor(camY + sy / cellPx)
+        };
+      }
+
       function isPointerInsideFrame(sx, sy) {
         if (!frameModeActive || !frameMeta) return false;
         const fx = (stampAnchor.x - camX) * cellPx;
@@ -1568,9 +1804,7 @@
         didDrag = false;
 
         if (pointers.size === 1) {
-          const rect = boardArea.getBoundingClientRect();
-          const sx = e.clientX - rect.left;
-          const sy = e.clientY - rect.top;
+          const { sx, sy } = screenToGridCoord(e.clientX, e.clientY);
           lastSinglePt = { x: e.clientX, y: e.clientY };
 
           if (frameModeActive && isPointerInsideFrame(sx, sy)) {
@@ -1613,14 +1847,10 @@
         }
 
         if (pointers.size === 1) {
-          const rect = boardArea.getBoundingClientRect();
-          const sx = e.clientX - rect.left;
-          const sy = e.clientY - rect.top;
+          const { sx, sy, gx, gy } = screenToGridCoord(e.clientX, e.clientY);
 
           if (draggingFrame && frameModeActive) {
             didDrag = true;
-            const gx = Math.floor(camX + sx / cellPx);
-            const gy = Math.floor(camY + sy / cellPx);
             const maxW = frameMeta ? frameMeta.w : 1;
             const maxH = frameMeta ? frameMeta.h : 1;
             stampAnchor.x = Math.max(0, Math.min(GRID_LIMIT - maxW, gx));
@@ -1639,7 +1869,7 @@
           if (lastSinglePt) {
             const dx = e.clientX - lastSinglePt.x;
             const dy = e.clientY - lastSinglePt.y;
-            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) didDrag = true;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) didDrag = true;
             if (didDrag) {
               camX = Math.max(0, Math.min(GRID_LIMIT - 1, camX - dx / cellPx));
               camY = Math.max(0, Math.min(GRID_LIMIT - 1, camY - dy / cellPx));
@@ -1672,9 +1902,7 @@
           lastSinglePt = null;
           if (didDrag || frameModeActive || lassoActive) return;
 
-          const r = boardArea.getBoundingClientRect();
-          const gx = Math.floor(camX + (e.clientX - r.left) / cellPx);
-          const gy = Math.floor(camY + (e.clientY - r.top) / cellPx);
+          const { gx, gy } = screenToGridCoord(e.clientX, e.clientY);
           if (gx < 0 || gx >= GRID_LIMIT || gy < 0 || gy >= GRID_LIMIT) return;
           onTapCell(gx, gy);
         }
@@ -1697,7 +1925,7 @@
           document.getElementById('lassoSummary').textContent = 'اسحب لتحديد مساحة أو دائرة حول المربعات';
           return;
         }
-        const rect = boardArea.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
         const now = Date.now();
         lassoDeletableKeys = [];
         lassoLockedCount = 0;
@@ -1737,22 +1965,20 @@
       document.getElementById('lassoConfirm').onclick = async () => {
         if (lassoDeletableKeys.length > 0) {
           const now = Date.now();
-          const toDelete = [];
-          for (const k of lassoDeletableKeys) {
-            const item = state.cells[k];
-            if (canRefundToInventory(item, now)) {
-              delete state.cells[k];
-              toDelete.push(k);
-            }
-          }
+          const toDelete = lassoDeletableKeys.filter(k => canRefundToInventory(state.cells[k], now));
           if (toDelete.length > 0) {
             isSyncingBoard = true;
-            state.inventory += toDelete.length;
-            render();
             try {
-              await Promise.all([syncInventoryToCloud(), removeCellsLive(toDelete)]);
+              const res = await refundPixelsViaServer(toDelete);
+              if (!res.ok) {
+                alert(`تعذر إرجاع المربعات: ${res.error}`);
+              } else {
+                for (const k of toDelete) delete state.cells[k];
+                broadcastDeleteCells(toDelete);
+              }
             } finally {
               isSyncingBoard = false;
+              render();
             }
           }
         }
@@ -1782,6 +2008,12 @@
         const existing = state.cells[k];
         const now = Date.now();
 
+        if (isBoardLocked) {
+          activeCellKey = existing ? k : null;
+          triggerShakeOnCell(k);
+          return;
+        }
+
         if (existing) {
           if (canRefundToInventory(existing, now)) {
             showInspector(k, x, y);
@@ -1797,11 +2029,6 @@
         }
 
         const refundUntil = now + FIVE_MIN;
-        isSyncingBoard = true;
-        state.inventory -= 1;
-        state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
-        render();
-
         const row = {
           coord_key: k,
           x,
@@ -1811,10 +2038,19 @@
           expires_at: refundUntil
         };
 
+        isSyncingBoard = true;
         try {
-          await Promise.all([syncInventoryToCloud(), pushCellsLive([row])]);
+          const res = await placePixelsViaServer([row]);
+          if (!res.ok) {
+            alert(`تعذر وضع المربع: ${res.error}`);
+            await fetchCloudBoard();
+            return;
+          }
+          state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
+          broadcastCells([row]);
         } finally {
           isSyncingBoard = false;
+          render();
         }
       }
 
@@ -1854,15 +2090,19 @@
         if (!canRefundToInventory(item, Date.now())) return;
         const delKey = activeCellKey;
         isSyncingBoard = true;
-        delete state.cells[delKey];
-        state.inventory += 1;
-        activeCellKey = null;
-        document.getElementById('inspectorBox').style.display = 'none';
-        render();
         try {
-          await Promise.all([syncInventoryToCloud(), removeCellsLive([delKey])]);
+          const res = await refundPixelsViaServer([delKey]);
+          if (!res.ok) {
+            alert(`تعذر إرجاع المربع: ${res.error}`);
+            return;
+          }
+          delete state.cells[delKey];
+          activeCellKey = null;
+          document.getElementById('inspectorBox').style.display = 'none';
+          broadcastDeleteCells([delKey]);
         } finally {
           isSyncingBoard = false;
+          render();
         }
       };
 
@@ -1908,6 +2148,7 @@
           const img = new Image();
           img.onload = () => {
             chosenImg = img;
+            excludedColors.clear();
             analyzeFrameDimensions();
             openModal('modalPhotoLevels');
           };
@@ -1936,6 +2177,77 @@
         btn.onclick = () => setLevelSelection(Number(btn.dataset.w));
       });
 
+      function quantizeHex(r, g, b) {
+        const qr = Math.round(r / 32) * 32;
+        const qg = Math.round(g / 32) * 32;
+        const qb = Math.round(b / 32) * 32;
+        return '#' + [
+          Math.min(255, qr),
+          Math.min(255, qg),
+          Math.min(255, qb)
+        ].map(v => v.toString(16).padStart(2, '0')).join('');
+      }
+
+      function rebuildFilteredPhotoMeta(w, h) {
+        const filteredPts = rawPhotoPixels.filter(p => !excludedColors.has(p.groupHex));
+        frameMeta = { w, h, pixels: filteredPts };
+
+        const req = filteredPts.length;
+        const miss = Math.max(0, req - state.inventory);
+
+        document.getElementById('photoDims').textContent = `${w} × ${h}`;
+        document.getElementById('photoHave').textContent = state.inventory.toLocaleString();
+        document.getElementById('photoReq').textContent = req.toLocaleString();
+        document.getElementById('photoEstPrice').textContent = formatDollarPrice(req);
+
+        const shortRow = document.getElementById('photoShortageRow');
+        const buyShortBtn = document.getElementById('btnBuyShortageDirect');
+        if (miss > 0) {
+          shortRow.style.display = 'block';
+          document.getElementById('photoMiss').textContent = miss.toLocaleString();
+          document.getElementById('photoMissPrice').textContent = formatDollarPrice(miss).replace('$', '');
+          buyShortBtn.style.display = 'block';
+        } else {
+          shortRow.style.display = 'none';
+          buyShortBtn.style.display = 'none';
+        }
+      }
+
+      function renderColorFilterChips(w, h) {
+        const counts = new Map();
+        for (const p of rawPhotoPixels) {
+          counts.set(p.groupHex, (counts.get(p.groupHex) || 0) + 1);
+        }
+        const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14);
+        const chipsBox = document.getElementById('photoColorChips');
+        chipsBox.innerHTML = '';
+
+        for (const [hex, cnt] of sorted) {
+          const chip = document.createElement('div');
+          const isEx = excludedColors.has(hex);
+          chip.className = 'filter-color-chip' + (isEx ? ' excluded' : '');
+          chip.innerHTML = `<span class="filter-dot" style="background:${hex};"></span><span>${cnt}</span>`;
+          chip.onclick = () => {
+            if (excludedColors.has(hex)) excludedColors.delete(hex);
+            else excludedColors.add(hex);
+            renderColorFilterChips(w, h);
+            rebuildFilteredPhotoMeta(w, h);
+            if (frameModeActive) render();
+          };
+          chipsBox.appendChild(chip);
+        }
+      }
+
+      document.getElementById('btnResetExcludedColors').onclick = () => {
+        excludedColors.clear();
+        if (!chosenImg) return;
+        const w = chosenWidth;
+        const h = Math.max(1, Math.round(w * (chosenImg.height / chosenImg.width)));
+        renderColorFilterChips(w, h);
+        rebuildFilteredPhotoMeta(w, h);
+        if (frameModeActive) render();
+      };
+
       function analyzeFrameDimensions() {
         if (!chosenImg) return;
         const w = chosenWidth;
@@ -1955,30 +2267,15 @@
             if (px[idx + 3] > 90) {
               const hex = '#' + [px[idx], px[idx + 1], px[idx + 2]]
                 .map(v => v.toString(16).padStart(2, '0')).join('');
-              pts.push({ dx: x, dy: y, color: hex });
+              const groupHex = quantizeHex(px[idx], px[idx + 1], px[idx + 2]);
+              pts.push({ dx: x, dy: y, color: hex, groupHex });
             }
           }
         }
 
-        frameMeta = { w, h, pixels: pts };
-        const req = pts.length;
-        const miss = Math.max(0, req - state.inventory);
-
-        document.getElementById('photoDims').textContent = `${w} × ${h}`;
-        document.getElementById('photoHave').textContent = state.inventory.toLocaleString();
-        document.getElementById('photoReq').textContent = req.toLocaleString();
-
-        const shortRow = document.getElementById('photoShortageRow');
-        const buyShortBtn = document.getElementById('btnBuyShortageDirect');
-        if (miss > 0) {
-          shortRow.style.display = 'block';
-          document.getElementById('photoMiss').textContent = miss.toLocaleString();
-          document.getElementById('photoMissPrice').textContent = miss.toLocaleString();
-          buyShortBtn.style.display = 'block';
-        } else {
-          shortRow.style.display = 'none';
-          buyShortBtn.style.display = 'none';
-        }
+        rawPhotoPixels = pts;
+        renderColorFilterChips(w, h);
+        rebuildFilteredPhotoMeta(w, h);
       }
 
       document.getElementById('btnBuyShortageDirect').onclick = () => {
@@ -2004,6 +2301,8 @@
 
       document.getElementById('btnCancelPhotoModal').onclick = () => {
         chosenImg = null;
+        rawPhotoPixels = [];
+        excludedColors.clear();
         frameMeta = null;
         frameModeActive = false;
         draggingFrame = false;
@@ -2019,7 +2318,7 @@
           btn.disabled = true;
           btn.style.opacity = '0.5';
         } else {
-          lbl.textContent = `مربعات الصورة: ${frameMeta.pixels.length.toLocaleString()} — اسحب الإطار بإصبعك`;
+          lbl.textContent = `مربعات الصورة: ${frameMeta.pixels.length.toLocaleString()} (${formatDollarPrice(frameMeta.pixels.length)}) — اسحب الإطار`;
           lbl.style.color = cssVar('--accent');
           btn.disabled = false;
           btn.style.opacity = '1';
@@ -2056,12 +2355,14 @@
         const now = Date.now();
         const refundUntil = now + FIVE_MIN;
         const cloudBatch = [];
+        const localEntries = [];
 
         for (const p of frameMeta.pixels) {
           const tx = stampAnchor.x + p.dx;
           const ty = stampAnchor.y + p.dy;
           const k = `${tx},${ty}`;
-          state.cells[k] = { c: p.color, ownerId: currentUser ? currentUser.id : null, refundUntil };
+          const entry = { c: p.color, ownerId: currentUser ? currentUser.id : null, refundUntil };
+          localEntries.push([k, entry]);
           cloudBatch.push({
             coord_key: k,
             x: tx,
@@ -2071,15 +2372,26 @@
             expires_at: refundUntil
           });
         }
+
         isSyncingBoard = true;
-        state.inventory -= req;
-        frameMeta = null;
-        chosenImg = null;
-        render();
         try {
-          await Promise.all([syncInventoryToCloud(), pushCellsLive(cloudBatch)]);
+          const res = await placePixelsViaServer(cloudBatch);
+          if (!res.ok) {
+            alert(`تعذر تثبيت الصورة: ${res.error}`);
+            await fetchCloudBoard();
+            return;
+          }
+          for (const [k, entry] of localEntries) {
+            state.cells[k] = entry;
+          }
+          frameMeta = null;
+          chosenImg = null;
+          rawPhotoPixels = [];
+          excludedColors.clear();
+          broadcastCells(cloudBatch);
         } finally {
           isSyncingBoard = false;
+          render();
         }
       }
 
@@ -2088,6 +2400,8 @@
         draggingFrame = false;
         frameMeta = null;
         chosenImg = null;
+        rawPhotoPixels = [];
+        excludedColors.clear();
         document.getElementById('stampBar').style.display = 'none';
         render();
       };
@@ -2104,8 +2418,12 @@
       window.openModal = (id) => { document.getElementById(id).style.display = 'flex'; };
       window.closeModal = (id) => { document.getElementById(id).style.display = 'none'; };
 
-      document.getElementById('btnBuy').onclick = () => openModal('modalBuy');
+      document.getElementById('btnBuy').onclick = () => {
+        buyInput.dispatchEvent(new Event('input'));
+        openModal('modalBuy');
+      };
 
+      updateLockButtonUI();
       renderPaletteBar();
       updateInventoryUI();
       resize();
