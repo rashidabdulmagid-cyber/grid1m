@@ -75,7 +75,7 @@
       user-select: none;
     }
 
-    @keyframes cellShake {
+    @keyframes lockShake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-5px); }
       40% { transform: translateX(5px); }
@@ -83,8 +83,8 @@
       80% { transform: translateX(4px); }
     }
 
-    .shake-anim {
-      animation: cellShake 0.35s ease;
+    .lock-shake {
+      animation: lockShake 0.36s ease;
     }
 
     .auth-gate {
@@ -207,6 +207,7 @@
       padding: 5px 11px;
       border-radius: 8px;
       font-size: 12px;
+      height: 30px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -219,26 +220,36 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .lock-toggle-btn {
-      background: var(--bg-elevated);
-      color: var(--text-main);
-      border: 1px solid var(--border-strong);
-      padding: 5px 10px;
+    .lock-square-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
       border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--glow);
+      display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
       transition: all 0.16s ease;
     }
 
-    .lock-toggle-btn.locked {
-      background: rgba(244, 63, 94, 0.18);
-      border-color: var(--danger);
-      color: #fda4af;
-      box-shadow: 0 0 14px rgba(244, 63, 94, 0.35);
+    .lock-square-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: #ffffff;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .lock-square-btn.locked {
+      background: #dc2626;
+      border-color: #ef4444;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
     }
 
     .nav-actions {
@@ -252,12 +263,13 @@
       background: var(--bg-elevated);
       color: var(--text-main);
       border: 1px solid var(--border);
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.16s ease;
+      white-space: nowrap;
     }
 
     .btn:hover {
@@ -324,26 +336,27 @@
     .command-bar {
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
-      padding: 6px 14px;
+      padding: 6px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
       z-index: 30;
     }
 
     .palette-section {
       display: flex;
       align-items: center;
-      gap: 6px;
-      overflow-x: auto;
+      gap: 5px;
+      flex-shrink: 0;
       padding: 2px 0;
     }
 
     .swatch {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 5px;
       border: 1px solid rgba(148, 163, 184, 0.25);
       cursor: pointer;
@@ -356,8 +369,8 @@
     }
 
     .spectrum-swatch {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 5px;
       border: 1px solid rgba(255, 255, 255, 0.35);
       background: conic-gradient(from 0deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
@@ -369,20 +382,26 @@
     .coord-nav {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 11px;
+      flex-shrink: 0;
     }
 
     .coord-field {
-      width: 74px;
+      width: 56px;
       background: var(--bg-elevated);
       color: var(--text-main);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 4px 6px;
+      padding: 3px 4px;
       font-family: 'Inter', sans-serif;
-      font-size: 12px;
+      font-size: 11px;
       text-align: center;
+    }
+
+    .coord-go-btn {
+      padding: 4px 8px;
+      font-size: 11px;
     }
 
     .slider-x-strip {
@@ -750,11 +769,11 @@
 
     .modal-buttons button { flex: 1; padding: 9px; text-align: center; }
 
-    body.is-desktop .coord-field { width: 88px; }
+    body.is-desktop .coord-field { width: 66px; }
     body.is-desktop .dock-bar { min-width: 340px; }
     body.is-portrait .navbar { padding: 7px 10px; }
-    body.is-portrait .btn { padding: 5px 9px; font-size: 11.5px; }
-    body.is-portrait .coord-field { width: 62px; }
+    body.is-portrait .btn { padding: 5px 8px; font-size: 11px; }
+    body.is-portrait .coord-field { width: 48px; }
   </style>
 </head>
 <body>
@@ -794,9 +813,11 @@
         <span>المربعات</span>
         <strong id="uiInv">0</strong>
       </div>
-      <button class="lock-toggle-btn" id="btnLockToggle" title="قفل/فتح المربعات">
-        <span id="lockIcon">🔓</span>
-        <span id="lockText">مفتوح</span>
+      <button class="lock-square-btn" id="btnLockToggle" aria-label="قفل أو فتح المربعات">
+        <svg id="lockSvgIcon" viewBox="0 0 24 24">
+          <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+          <path d="M8 11V7a4 4 0 0 1 7.5-2"></path>
+        </svg>
       </button>
     </div>
 
@@ -805,13 +826,12 @@
       <button class="btn" id="btnPromo">كوبون</button>
       <button class="btn" id="btnAddPhoto">إضافة صورة</button>
       <button class="btn" id="btnLassoMode">تحديد وحذف</button>
+      <button class="btn" id="btnTheme">صباحي</button>
 
       <div class="user-chip" id="userChip" onclick="openModal('modalAccount')">
         <div class="user-avatar" id="userAvatarBox">G</div>
         <span id="userNameLabel"></span>
       </div>
-
-      <button class="btn" id="btnTheme">صباحي</button>
     </div>
   </header>
 
@@ -823,7 +843,7 @@
       <input type="number" id="inX" class="coord-field" min="1" max="1000000" value="1" />
       <span>Y</span>
       <input type="number" id="inY" class="coord-field" min="1" max="1000000" value="1" />
-      <button class="btn" id="btnGo">انتقال</button>
+      <button class="btn coord-go-btn" id="btnGo">انتقال</button>
     </div>
   </div>
 
@@ -993,7 +1013,6 @@
 
   <script>
     (() => {
-      // إعدادات الاتصال مأخوذة من أعلى الصفحة لسهولة التعديل
       const SUPABASE_URL = (window.APP_CONFIG?.SUPABASE_URL || '').trim();
       const SUPABASE_ANON_KEY = (window.APP_CONFIG?.SUPABASE_ANON_KEY || '').trim();
       const PAYMENT_CHECKOUT_URL = (window.APP_CONFIG?.PAYMENT_CHECKOUT_URL || '').trim();
@@ -1016,15 +1035,13 @@
 
       // القفل مفتوح افتراضياً، ويبقى مغلقاً حتى بعد الخروج والعودة
       let isBoardLocked = localStorage.getItem(LOCK_STATE_KEY) === 'true';
-      let shakeTargetKey = null;
-      let shakeTimer = null;
+      let lockShakeTimer = null;
 
       let hueVal = 140;
       let satVal = 0.85;
       let valVal = 0.45;
       let draggingSV = false;
 
-      // each cell: { c: color, ownerId: string|null, refundUntil: number }
       const state = { inventory: 0, cells: {} };
       let currentUser = null;
       let selectedPayMethod = 'card';
@@ -1080,16 +1097,13 @@
 
       function updateLockButtonUI() {
         const btn = document.getElementById('btnLockToggle');
-        const icon = document.getElementById('lockIcon');
-        const txt = document.getElementById('lockText');
+        const svg = document.getElementById('lockSvgIcon');
         if (isBoardLocked) {
           btn.classList.add('locked');
-          icon.textContent = '🔒';
-          txt.textContent = 'مغلق';
+          svg.innerHTML = '<rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>';
         } else {
           btn.classList.remove('locked');
-          icon.textContent = '🔓';
-          txt.textContent = 'مفتوح';
+          svg.innerHTML = '<rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 7.5-2"></path>';
         }
       }
 
@@ -1099,21 +1113,18 @@
         updateLockButtonUI();
       };
 
-      function triggerShakeOnCell(key) {
-        shakeTargetKey = key;
-        boardArea.classList.remove('shake-anim');
-        void boardArea.offsetWidth;
-        boardArea.classList.add('shake-anim');
+      function shakeLockButton() {
+        const btn = document.getElementById('btnLockToggle');
+        btn.classList.remove('lock-shake');
+        void btn.offsetWidth;
+        btn.classList.add('lock-shake');
         if (navigator.vibrate) {
-          navigator.vibrate([45, 30, 45]);
+          navigator.vibrate(40);
         }
-        clearTimeout(shakeTimer);
-        shakeTimer = setTimeout(() => {
-          shakeTargetKey = null;
-          boardArea.classList.remove('shake-anim');
-          render();
-        }, 420);
-        render();
+        clearTimeout(lockShakeTimer);
+        lockShakeTimer = setTimeout(() => {
+          btn.classList.remove('lock-shake');
+        }, 400);
       }
 
       function isMine(item) {
@@ -1513,7 +1524,6 @@
         });
       }
 
-      // الكوبونات
       document.getElementById('btnPromo').onclick = () => {
         document.getElementById('promoInput').value = '';
         document.getElementById('promoStatusMsg').textContent = '';
@@ -1678,20 +1688,6 @@
               const py = Math.floor(oy + (ly - sy) * cellPx);
               ctx.strokeRect(px + 1, py + 1, Math.max(1, cellPx - 2), Math.max(1, cellPx - 2));
             }
-          }
-        }
-
-        if (shakeTargetKey) {
-          const [shX, shY] = shakeTargetKey.split(',').map(Number);
-          if (shX >= sx && shX < ex && shY >= sy && shY < ey) {
-            const jitter = Math.sin(Date.now() * 0.08) * 4;
-            const px = Math.floor(ox + (shX - sx) * cellPx + jitter);
-            const py = Math.floor(oy + (shY - sy) * cellPx);
-            ctx.save();
-            ctx.strokeStyle = '#f43f5e';
-            ctx.lineWidth = 2.5;
-            ctx.strokeRect(px, py, Math.max(2, cellPx), Math.max(2, cellPx));
-            ctx.restore();
           }
         }
 
@@ -2009,8 +2005,7 @@
         const now = Date.now();
 
         if (isBoardLocked) {
-          activeCellKey = existing ? k : null;
-          triggerShakeOnCell(k);
+          shakeLockButton();
           return;
         }
 
