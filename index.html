@@ -195,6 +195,39 @@
       border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
+    .rank-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .rank-none {
+      background: rgba(148, 163, 184, 0.14);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .rank-scout {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+
+    .rank-builder {
+      background: rgba(129, 140, 248, 0.18);
+      color: #a5b4fc;
+      border-color: rgba(129, 140, 248, 0.42);
+    }
+
+    .rank-vip {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+
     .inv-group {
       display: flex;
       align-items: center;
@@ -377,6 +410,26 @@
       cursor: pointer;
       flex-shrink: 0;
       box-shadow: var(--glow);
+    }
+
+    .vip-hex-wrap {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .vip-hex-input {
+      width: 82px;
+      background: var(--bg-elevated);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-family: 'Inter', monospace;
+      font-size: 11px;
+      text-align: center;
+      outline: none;
     }
 
     .coord-nav {
@@ -806,6 +859,7 @@
         <strong>GRID1M</strong>
       </div>
       <span class="live-pill" id="liveStatus">LIVE</span>
+      <span class="rank-pill rank-none" id="rankBadge">بدون رتبة</span>
     </div>
 
     <div class="inv-group">
@@ -837,6 +891,11 @@
 
   <div class="command-bar">
     <div class="palette-section" id="paletteContainer"></div>
+
+    <div class="vip-hex-wrap" id="vipHexWrap">
+      <input type="text" id="vipHexInput" class="vip-hex-input" placeholder="#FFD700" maxlength="7" />
+      <button class="btn" style="padding:3px 7px; font-size:11px;" id="btnApplyVipHex">تطبيق</button>
+    </div>
 
     <div class="coord-nav">
       <span>X</span>
@@ -963,6 +1022,7 @@
       <div class="summary-card">
         <div>الاسم: <strong id="accFullName"></strong></div>
         <div>البريد: <strong id="accEmail"></strong></div>
+        <div>الرتبة: <strong id="accRank">بدون رتبة</strong></div>
         <div>المربعات المحفوظة: <strong id="accInv"></strong></div>
       </div>
       <div class="modal-buttons">
@@ -1023,17 +1083,23 @@
       const sb = hasCloudKeys ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
       const GRID_LIMIT = 1000000;
-      const FIVE_MIN = 5 * 60 * 1000;
       const PIXELS_PER_DOLLAR = 5;
+      const RANK_PERIOD_DAYS = 30;
       const PALETTE_KEY = 'grid1m_palette_final_v1';
       const LOCK_STATE_KEY = 'grid1m_board_locked_v1';
+
+      const RANK_CONFIG = {
+        none:    { label: 'بدون رتبة', lockMs: 5 * 60 * 1000,  cls: 'rank-none' },
+        scout:   { label: 'الرتبة 1',  lockMs: 6 * 60 * 1000,  cls: 'rank-scout' },
+        builder: { label: 'الرتبة 2',  lockMs: 8 * 60 * 1000,  cls: 'rank-builder' },
+        vip:     { label: 'VIP',       lockMs: 20 * 60 * 1000, cls: 'rank-vip' }
+      };
 
       const defaultPalette = ['#ef4444', '#f97316', '#eab308', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ffffff'];
       let paletteColors = JSON.parse(localStorage.getItem(PALETTE_KEY) || 'null') || [...defaultPalette];
       let draftPalette = [...paletteColors];
       let draftSlotIndex = 0;
 
-      // القفل مفتوح افتراضياً، ويبقى مغلقاً حتى بعد الخروج والعودة
       let isBoardLocked = localStorage.getItem(LOCK_STATE_KEY) === 'true';
       let lockShakeTimer = null;
 
@@ -1042,11 +1108,12 @@
       let valVal = 0.45;
       let draggingSV = false;
 
-      const state = { inventory: 0, cells: {} };
+      const state = { inventory: 0, rankTier: 'none', cells: {} };
       let currentUser = null;
       let selectedPayMethod = 'card';
       let rtChannel = null;
       let isSyncingBoard = false;
+      let rafRenderId = null;
 
       let camX = 0;
       let camY = 0;
@@ -1072,6 +1139,39 @@
       const canvas = document.getElementById('boardCanvas');
       const ctx = canvas.getContext('2d', { alpha: false });
       const boardArea = document.getElementById('boardArea');
+
+      function getRefundDurationMs() {
+        return (RANK_CONFIG[state.rankTier] || RANK_CONFIG.none).lockMs;
+      }
+
+      function updateRankUI() {
+        const cfg = RANK_CONFIG[state.rankTier] || RANK_CONFIG.none;
+        const badge = document.getElementById('rankBadge');
+        badge.textContent = cfg.label;
+        badge.className = `rank-pill ${cfg.cls}`;
+        document.getElementById('accRank').textContent = cfg.label;
+        document.getElementById('vipHexWrap').style.display = state.rankTier === 'vip' ? 'flex' : 'none';
+      }
+
+      document.getElementById('btnApplyVipHex').onclick = () => {
+        if (state.rankTier !== 'vip') return;
+        const raw = (document.getElementById('vipHexInput').value || '').trim();
+        const hex = raw.startsWith('#') ? raw : `#${raw}`;
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) {
+          alert('أدخل كود لون صحيح مثل #FFD700');
+          return;
+        }
+        curColor = hex;
+        renderPaletteBar();
+      };
+
+      function scheduleRender() {
+        if (rafRenderId !== null) return;
+        rafRenderId = requestAnimationFrame(() => {
+          rafRenderId = null;
+          render();
+        });
+      }
 
       function formatDollarPrice(pixelCount) {
         return `$${(Number(pixelCount || 0) / PIXELS_PER_DOLLAR).toFixed(2)}`;
@@ -1327,7 +1427,7 @@
           for (const item of payload.items) {
             applyCellRow(item);
           }
-          render();
+          scheduleRender();
         })
         .on('broadcast', { event: 'cell_del' }, ({ payload }) => {
           if (!payload || !Array.isArray(payload.keys)) return;
@@ -1338,7 +1438,7 @@
               document.getElementById('inspectorBox').style.display = 'none';
             }
           }
-          render();
+          scheduleRender();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'board_cells' }, (payload) => {
           if (payload.eventType === 'DELETE') {
@@ -1349,19 +1449,25 @@
                 activeCellKey = null;
                 document.getElementById('inspectorBox').style.display = 'none';
               }
-              render();
+              scheduleRender();
             }
           } else if (payload.new) {
             applyCellRow(payload.new);
-            render();
+            scheduleRender();
           }
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
-          if (currentUser && payload.new?.id === currentUser.id && payload.new.inventory !== undefined && !isSyncingBoard) {
-            const dbInv = Number(payload.new.inventory);
-            if (Number.isFinite(dbInv) && dbInv >= 0) {
-              state.inventory = dbInv;
-              updateInventoryUI();
+          if (currentUser && payload.new?.id === currentUser.id && !isSyncingBoard) {
+            if (payload.new.inventory !== undefined) {
+              const dbInv = Number(payload.new.inventory);
+              if (Number.isFinite(dbInv) && dbInv >= 0) {
+                state.inventory = dbInv;
+                updateInventoryUI();
+              }
+            }
+            if (payload.new.rank_tier) {
+              state.rankTier = payload.new.rank_tier;
+              updateRankUI();
             }
           }
         })
@@ -1383,15 +1489,16 @@
           return;
         }
         setupRealtimeChannel();
+        const boardPromise = fetchCloudBoard();
 
         const { data: { session } } = await sb.auth.getSession();
         if (session?.user) {
           currentUser = session.user;
           applyUserHeader(session.user);
-          await onUserAuthenticated(session.user);
+          await Promise.all([onUserAuthenticated(session.user), boardPromise]);
         } else {
           applyUserHeader(null);
-          await fetchCloudBoard();
+          await boardPromise;
         }
 
         sb.auth.onAuthStateChange(async (_event, nextSession) => {
@@ -1404,6 +1511,8 @@
             }
           } else if (_event === 'SIGNED_OUT') {
             currentUser = null;
+            state.rankTier = 'none';
+            updateRankUI();
             applyUserHeader(null);
           }
         });
@@ -1413,7 +1522,7 @@
         if (!sb) return;
         const { data, error } = await sb
           .from('board_cells')
-          .select('*')
+          .select('coord_key,x,y,color,owner_id,expires_at')
           .limit(50000);
 
         if (error) {
@@ -1438,7 +1547,7 @@
             };
           }
           state.cells = map;
-          render();
+          scheduleRender();
         }
       }
 
@@ -1447,18 +1556,25 @@
         applyUserHeader(user);
         if (!sb) return;
 
+        const { data: stipend } = await sb.rpc('claim_rank_stipend', { p_period_days: RANK_PERIOD_DAYS });
+        if (stipend && typeof stipend === 'object') {
+          if (stipend.rank_tier) state.rankTier = stipend.rank_tier;
+          if (stipend.inventory !== undefined) state.inventory = Number(stipend.inventory) || 0;
+        }
+
         const { data: prof, error: profErr } = await sb
           .from('profiles')
-          .select('inventory')
+          .select('inventory,rank_tier')
           .eq('id', user.id)
           .maybeSingle();
 
-        if (!profErr && prof && prof.inventory !== null && prof.inventory !== undefined) {
-          state.inventory = Number(prof.inventory);
+        if (!profErr && prof) {
+          if (prof.inventory !== null && prof.inventory !== undefined) state.inventory = Number(prof.inventory);
+          if (prof.rank_tier) state.rankTier = prof.rank_tier;
         }
 
         updateInventoryUI();
-        await fetchCloudBoard();
+        updateRankUI();
       }
 
       function updateInventoryUI() {
@@ -1471,12 +1587,18 @@
         if (!sb || !currentUser) return;
         const { data } = await sb
           .from('profiles')
-          .select('inventory')
+          .select('inventory,rank_tier')
           .eq('id', currentUser.id)
           .maybeSingle();
-        if (data && data.inventory !== null && data.inventory !== undefined) {
-          state.inventory = Number(data.inventory);
-          updateInventoryUI();
+        if (data) {
+          if (data.inventory !== null && data.inventory !== undefined) {
+            state.inventory = Number(data.inventory);
+            updateInventoryUI();
+          }
+          if (data.rank_tier) {
+            state.rankTier = data.rank_tier;
+            updateRankUI();
+          }
         }
       }
 
@@ -1569,6 +1691,8 @@
       document.getElementById('btnSignOut').onclick = async () => {
         if (sb) await sb.auth.signOut();
         currentUser = null;
+        state.rankTier = 'none';
+        updateRankUI();
         closeModal('modalAccount');
         applyUserHeader(null);
       };
@@ -1963,14 +2087,27 @@
           const now = Date.now();
           const toDelete = lassoDeletableKeys.filter(k => canRefundToInventory(state.cells[k], now));
           if (toDelete.length > 0) {
+            const prevInv = state.inventory;
+            const prevSnapshot = new Map();
+            for (const k of toDelete) {
+              prevSnapshot.set(k, state.cells[k]);
+              delete state.cells[k];
+            }
+            state.inventory += toDelete.length;
+            updateInventoryUI();
+            render();
+            broadcastDeleteCells(toDelete);
+
             isSyncingBoard = true;
             try {
               const res = await refundPixelsViaServer(toDelete);
               if (!res.ok) {
+                for (const [k, val] of prevSnapshot.entries()) {
+                  state.cells[k] = val;
+                }
+                state.inventory = prevInv;
+                updateInventoryUI();
                 alert(`تعذر إرجاع المربعات: ${res.error}`);
-              } else {
-                for (const k of toDelete) delete state.cells[k];
-                broadcastDeleteCells(toDelete);
               }
             } finally {
               isSyncingBoard = false;
@@ -2023,7 +2160,9 @@
           return;
         }
 
-        const refundUntil = now + FIVE_MIN;
+        const refundUntil = now + getRefundDurationMs();
+        const prevCell = state.cells[k] || null;
+        const prevInv = state.inventory;
         const row = {
           coord_key: k,
           x,
@@ -2033,16 +2172,22 @@
           expires_at: refundUntil
         };
 
+        state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
+        state.inventory = Math.max(0, state.inventory - 1);
+        updateInventoryUI();
+        render();
+        broadcastCells([row]);
+
         isSyncingBoard = true;
         try {
           const res = await placePixelsViaServer([row]);
           if (!res.ok) {
+            if (prevCell) state.cells[k] = prevCell;
+            else delete state.cells[k];
+            state.inventory = prevInv;
+            updateInventoryUI();
             alert(`تعذر وضع المربع: ${res.error}`);
-            await fetchCloudBoard();
-            return;
           }
-          state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
-          broadcastCells([row]);
         } finally {
           isSyncingBoard = false;
           render();
@@ -2084,17 +2229,26 @@
         const item = state.cells[activeCellKey];
         if (!canRefundToInventory(item, Date.now())) return;
         const delKey = activeCellKey;
+        const prevCell = state.cells[delKey];
+        const prevInv = state.inventory;
+
+        delete state.cells[delKey];
+        state.inventory += 1;
+        activeCellKey = null;
+        document.getElementById('inspectorBox').style.display = 'none';
+        updateInventoryUI();
+        render();
+        broadcastDeleteCells([delKey]);
+
         isSyncingBoard = true;
         try {
           const res = await refundPixelsViaServer([delKey]);
           if (!res.ok) {
+            state.cells[delKey] = prevCell;
+            state.inventory = prevInv;
+            updateInventoryUI();
             alert(`تعذر إرجاع المربع: ${res.error}`);
-            return;
           }
-          delete state.cells[delKey];
-          activeCellKey = null;
-          document.getElementById('inspectorBox').style.display = 'none';
-          broadcastDeleteCells([delKey]);
         } finally {
           isSyncingBoard = false;
           render();
@@ -2348,15 +2502,18 @@
         const req = frameMeta.pixels.length;
         if (state.inventory < req) return;
         const now = Date.now();
-        const refundUntil = now + FIVE_MIN;
+        const refundUntil = now + getRefundDurationMs();
         const cloudBatch = [];
         const localEntries = [];
+        const prevSnapshot = new Map();
+        const prevInv = state.inventory;
 
         for (const p of frameMeta.pixels) {
           const tx = stampAnchor.x + p.dx;
           const ty = stampAnchor.y + p.dy;
           const k = `${tx},${ty}`;
           const entry = { c: p.color, ownerId: currentUser ? currentUser.id : null, refundUntil };
+          prevSnapshot.set(k, state.cells[k] || null);
           localEntries.push([k, entry]);
           cloudBatch.push({
             coord_key: k,
@@ -2368,22 +2525,31 @@
           });
         }
 
+        for (const [k, entry] of localEntries) {
+          state.cells[k] = entry;
+        }
+        state.inventory = Math.max(0, state.inventory - req);
+        updateInventoryUI();
+        render();
+        broadcastCells(cloudBatch);
+
         isSyncingBoard = true;
         try {
           const res = await placePixelsViaServer(cloudBatch);
           if (!res.ok) {
+            for (const [k, oldVal] of prevSnapshot.entries()) {
+              if (oldVal) state.cells[k] = oldVal;
+              else delete state.cells[k];
+            }
+            state.inventory = prevInv;
+            updateInventoryUI();
             alert(`تعذر تثبيت الصورة: ${res.error}`);
-            await fetchCloudBoard();
             return;
-          }
-          for (const [k, entry] of localEntries) {
-            state.cells[k] = entry;
           }
           frameMeta = null;
           chosenImg = null;
           rawPhotoPixels = [];
           excludedColors.clear();
-          broadcastCells(cloudBatch);
         } finally {
           isSyncingBoard = false;
           render();
@@ -2419,6 +2585,7 @@
       };
 
       updateLockButtonUI();
+      updateRankUI();
       renderPaletteBar();
       updateInventoryUI();
       resize();
