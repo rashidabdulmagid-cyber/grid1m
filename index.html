@@ -8,7 +8,7 @@
     window.APP_CONFIG = {
       SUPABASE_URL: 'https://bdlssofgbkjtcuwjaudq.supabase.co',
       SUPABASE_ANON_KEY: 'sb_publishable_cVfK1IeqXsdvzJ5Pe6UPYQ_ktq9X9Y-',
-      PAYMENT_CHECKOUT_URL: https://bdlssofgbkjtcuwjaudq.supabase.co
+      PAYMENT_CHECKOUT_URL: ''
     };
   </script>
   <meta charset="UTF-8" />
@@ -929,6 +929,7 @@
       const DEFAULT_REFUND_MS = 5 * 60 * 1000;
       const PALETTE_KEY = 'grid1m_palette_final_v1';
       const LOCK_STATE_KEY = 'grid1m_board_locked_v1';
+      const BOARD_FETCH_LIMIT = 25000;
 
       const defaultPalette = ['#ef4444', '#f97316', '#eab308', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ffffff'];
       let paletteColors = JSON.parse(localStorage.getItem(PALETTE_KEY) || 'null') || [...defaultPalette];
@@ -948,7 +949,9 @@
       let selectedPayMethod = 'card';
       let rtChannel = null;
       let isSyncingBoard = false;
+      let isMutating = false;
       let rafRenderId = null;
+      let rtFlushTimer = null;
 
       let camX = 0;
       let camY = 0;
@@ -987,6 +990,14 @@
         });
       }
 
+      function scheduleRealtimeRender() {
+        if (rtFlushTimer !== null) return;
+        rtFlushTimer = setTimeout(() => {
+          rtFlushTimer = null;
+          scheduleRender();
+        }, 120);
+      }
+
       function formatDollarPrice(pixelCount) {
         return `$${(Number(pixelCount || 0) / PIXELS_PER_DOLLAR).toFixed(2)}`;
       }
@@ -995,6 +1006,10 @@
         const n = Number(v);
         if (!Number.isSafeInteger(n) || n < 1 || n > max) return null;
         return n;
+      }
+
+      function isValidHex(hex) {
+        return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex);
       }
 
       function cssVar(name) {
@@ -1182,9 +1197,15 @@
         document.getElementById('accEmail').textContent = user.email || '';
 
         const avatarBox = document.getElementById('userAvatarBox');
-        avatarBox.innerHTML = avatarUrl
-          ? `<img src="${avatarUrl}" alt="" />`
-          : (fullName.trim()[0]?.toUpperCase() || 'G');
+        avatarBox.innerHTML = '';
+        if (avatarUrl && /^https:\/\//i.test(avatarUrl)) {
+          const img = document.createElement('img');
+          img.src = avatarUrl;
+          img.alt = '';
+          avatarBox.appendChild(img);
+        } else {
+          avatarBox.textContent = fullName.trim()[0]?.toUpperCase() || 'G';
+        }
       }
 
       function normalizeCellRow(row) {
@@ -1192,7 +1213,7 @@
         const x = Number(row.x);
         const y = Number(row.y);
         const key = row.coord_key || (Number.isFinite(x) && Number.isFinite(y) ? `${x},${y}` : null);
-        if (!key || !row.color) return null;
+        if (!key || !isValidHex(row.color)) return null;
         return {
           key,
           c: row.color,
@@ -1225,7 +1246,7 @@
           .on('broadcast', { event: 'cell_set' }, ({ payload }) => {
             if (!payload || !Array.isArray(payload.items)) return;
             for (const item of payload.items) applyCellRow(item);
-            scheduleRender();
+            scheduleRealtimeRender();
           })
           .on('broadcast', { event: 'cell_del' }, ({ payload }) => {
             if (!payload || !Array.isArray(payload.keys)) return;
@@ -1236,7 +1257,7 @@
                 document.getElementById('inspectorBox').style.display = 'none';
               }
             }
-            scheduleRender();
+            scheduleRealtimeRender();
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'board_cells' }, (payload) => {
             if (payload.eventType === 'DELETE') {
@@ -1247,18 +1268,18 @@
                   activeCellKey = null;
                   document.getElementById('inspectorBox').style.display = 'none';
                 }
-                scheduleRender();
+                scheduleRealtimeRender();
               }
             } else if (payload.new) {
               applyCellRow(payload.new);
-              scheduleRender();
+              scheduleRealtimeRender();
             }
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
-            if (currentUser && payload.new?.id === currentUser.id && !isSyncingBoard) {
+            if (currentUser && payload.new?.id === currentUser.id && !isSyncingBoard && !isMutating) {
               if (payload.new.inventory !== undefined) {
                 const dbInv = Number(payload.new.inventory);
-                if (Number.isFinite(dbInv) && dbInv >= 0) {
+                if (Number.isFinite(dbInv) && dbInv >= 0 && dbInv !== state.inventory) {
                   state.inventory = dbInv;
                   updateInventoryUI();
                 }
@@ -1315,7 +1336,7 @@
         const { data, error } = await sb
           .from('board_cells')
           .select('coord_key,x,y,color,owner_id,expires_at')
-          .limit(50000);
+          .limit(BOARD_FETCH_LIMIT);
 
         if (error) {
           console.error('fetchCloudBoard error:', error.message);
@@ -1499,6 +1520,7 @@
         canvas.width = Math.max(1, Math.floor(r.width * dpr));
         canvas.height = Math.max(1, Math.floor(r.height * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
         render();
       }
       window.addEventListener('resize', resize);
@@ -1699,7 +1721,7 @@
             lassoScreenPts = [{ x: sx, y: sy }];
             lassoDeletableKeys = [];
             lassoLockedCount = 0;
-            render();
+            scheduleRender();
           }
         } else if (pointers.size === 2) {
           lassoDrawing = false;
@@ -1722,7 +1744,7 @@
             if (nextSize !== cellPx && nextSize >= 2 && nextSize <= 48) {
               cellPx = nextSize;
               lastPinchDist = dist;
-              render();
+              scheduleRender();
             }
           }
           return;
@@ -1737,14 +1759,14 @@
             const maxH = frameMeta ? frameMeta.h : 1;
             stampAnchor.x = Math.max(0, Math.min(GRID_LIMIT - maxW, gx));
             stampAnchor.y = Math.max(0, Math.min(GRID_LIMIT - maxH, gy));
-            render();
+            scheduleRender();
             return;
           }
 
           if (lassoActive && lassoDrawing) {
             didDrag = true;
             lassoScreenPts.push({ x: sx, y: sy });
-            render();
+            scheduleRender();
             return;
           }
 
@@ -1756,7 +1778,7 @@
               camX = Math.max(0, Math.min(GRID_LIMIT - 1, camX - dx / cellPx));
               camY = Math.max(0, Math.min(GRID_LIMIT - 1, camY - dy / cellPx));
               lastSinglePt = { x: e.clientX, y: e.clientY };
-              render();
+              scheduleRender();
             }
           }
         }
@@ -1769,14 +1791,14 @@
 
         if (draggingFrame) {
           draggingFrame = false;
-          render();
+          scheduleRender();
           return;
         }
 
         if (wasLassoDrawing && lassoActive) {
           lassoDrawing = false;
           evaluateLassoSelection();
-          render();
+          scheduleRender();
           return;
         }
 
@@ -1838,14 +1860,16 @@
         lassoScreenPts = [];
         lassoDeletableKeys = [];
         lassoLockedCount = 0;
-        render();
+        scheduleRender();
       };
 
       document.getElementById('lassoConfirm').onclick = async () => {
+        if (isMutating) return;
         if (lassoDeletableKeys.length > 0) {
           const now = Date.now();
           const toDelete = lassoDeletableKeys.filter(k => canRefundToInventory(state.cells[k], now));
           if (toDelete.length > 0) {
+            isMutating = true;
             const prevInv = state.inventory;
             const prevSnapshot = new Map();
             for (const k of toDelete) {
@@ -1854,7 +1878,7 @@
             }
             state.inventory += toDelete.length;
             updateInventoryUI();
-            render();
+            scheduleRender();
             broadcastDeleteCells(toDelete);
 
             isSyncingBoard = true;
@@ -1868,7 +1892,8 @@
               }
             } finally {
               isSyncingBoard = false;
-              render();
+              isMutating = false;
+              scheduleRender();
             }
           }
         }
@@ -1878,7 +1903,7 @@
         lassoActive = false;
         document.getElementById('btnLassoMode').classList.remove('active-tool');
         document.getElementById('lassoBar').style.display = 'none';
-        render();
+        scheduleRender();
       };
 
       document.getElementById('lassoCancel').onclick = () => {
@@ -1889,11 +1914,12 @@
         lassoActive = false;
         document.getElementById('btnLassoMode').classList.remove('active-tool');
         document.getElementById('lassoBar').style.display = 'none';
-        render();
+        scheduleRender();
       };
 
       async function onTapCell(x, y) {
         if (!currentUser) return triggerGoogleLogin();
+        if (isMutating) return;
         const k = `${x},${y}`;
         const existing = state.cells[k];
         const now = Date.now();
@@ -1914,6 +1940,7 @@
           return;
         }
 
+        isMutating = true;
         const refundUntil = now + getRefundDurationMs();
         const prevCell = state.cells[k] || null;
         const prevInv = state.inventory;
@@ -1922,7 +1949,7 @@
         state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
         state.inventory = Math.max(0, state.inventory - 1);
         updateInventoryUI();
-        render();
+        scheduleRender();
         broadcastCells([row]);
 
         isSyncingBoard = true;
@@ -1937,7 +1964,8 @@
           }
         } finally {
           isSyncingBoard = false;
-          render();
+          isMutating = false;
+          scheduleRender();
         }
       }
 
@@ -1946,7 +1974,7 @@
         document.getElementById('inspPos').textContent = `(${x + 1}, ${y + 1})`;
         document.getElementById('inspectorBox').style.display = 'flex';
         tickInspector();
-        render();
+        scheduleRender();
       }
 
       function tickInspector() {
@@ -1960,7 +1988,7 @@
         if (rem <= 0) {
           document.getElementById('inspectorBox').style.display = 'none';
           activeCellKey = null;
-          render();
+          scheduleRender();
           return;
         }
         const m = Math.floor(rem / 60000);
@@ -1971,9 +1999,10 @@
       setInterval(tickInspector, 1000);
 
       document.getElementById('inspRemove').onclick = async () => {
-        if (!activeCellKey) return;
+        if (!activeCellKey || isMutating) return;
         const item = state.cells[activeCellKey];
         if (!canRefundToInventory(item, Date.now())) return;
+        isMutating = true;
         const delKey = activeCellKey;
         const prevCell = state.cells[delKey];
         const prevInv = state.inventory;
@@ -1983,7 +2012,7 @@
         activeCellKey = null;
         document.getElementById('inspectorBox').style.display = 'none';
         updateInventoryUI();
-        render();
+        scheduleRender();
         broadcastDeleteCells([delKey]);
 
         isSyncingBoard = true;
@@ -1997,18 +2026,19 @@
           }
         } finally {
           isSyncingBoard = false;
-          render();
+          isMutating = false;
+          scheduleRender();
         }
       };
 
       document.getElementById('inspHide').onclick = () => {
         activeCellKey = null;
         document.getElementById('inspectorBox').style.display = 'none';
-        render();
+        scheduleRender();
       };
 
-      document.getElementById('rangeX').addEventListener('input', (e) => { camX = Number(e.target.value); render(); });
-      document.getElementById('rangeY').addEventListener('input', (e) => { camY = Number(e.target.value); render(); });
+      document.getElementById('rangeX').addEventListener('input', (e) => { camX = Number(e.target.value); scheduleRender(); });
+      document.getElementById('rangeY').addEventListener('input', (e) => { camY = Number(e.target.value); scheduleRender(); });
 
       document.getElementById('btnGo').onclick = () => {
         const x = validInt(document.getElementById('inX').value, GRID_LIMIT);
@@ -2016,7 +2046,7 @@
         if (!x || !y) return alert('أدخل رقماً بين 1 و 1,000,000');
         camX = x - 1;
         camY = y - 1;
-        render();
+        scheduleRender();
       };
 
       const galleryPicker = document.getElementById('galleryPicker');
@@ -2044,7 +2074,7 @@
         document.querySelectorAll('.level-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.w) === w));
         document.querySelectorAll('.mini-lvl-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.w) === w));
         if (chosenImg) analyzeFrameDimensions();
-        if (frameModeActive) render();
+        if (frameModeActive) scheduleRender();
       }
 
       document.querySelectorAll('.level-btn').forEach(btn => { btn.onclick = () => setLevelSelection(Number(btn.dataset.w)); });
@@ -2099,7 +2129,7 @@
             else excludedColors.add(hex);
             renderColorFilterChips(w, h);
             rebuildFilteredPhotoMeta(w, h);
-            if (frameModeActive) render();
+            if (frameModeActive) scheduleRender();
           };
           chipsBox.appendChild(chip);
         }
@@ -2112,7 +2142,7 @@
         const h = Math.max(1, Math.round(w * (chosenImg.height / chosenImg.width)));
         renderColorFilterChips(w, h);
         rebuildFilteredPhotoMeta(w, h);
-        if (frameModeActive) render();
+        if (frameModeActive) scheduleRender();
       };
 
       function analyzeFrameDimensions() {
@@ -2162,7 +2192,7 @@
         stampAnchor = { x: Math.floor(camX) + 2, y: Math.floor(camY) + 2 };
         frameModeActive = true;
         document.getElementById('stampBar').style.display = 'flex';
-        render();
+        scheduleRender();
       };
 
       document.getElementById('btnCancelPhotoModal').onclick = () => {
@@ -2192,7 +2222,7 @@
       }
 
       document.getElementById('pConfirm').onclick = async () => {
-        if (!frameMeta) return;
+        if (!frameMeta || isMutating) return;
         for (const p of frameMeta.pixels) {
           const tx = stampAnchor.x + p.dx;
           const ty = stampAnchor.y + p.dy;
@@ -2215,9 +2245,10 @@
       };
 
       async function commitPhotoPixels() {
-        if (!frameMeta) return;
+        if (!frameMeta || isMutating) return;
         const req = frameMeta.pixels.length;
         if (state.inventory < req) return;
+        isMutating = true;
         const now = Date.now();
         const refundUntil = now + getRefundDurationMs();
         const cloudBatch = [];
@@ -2245,7 +2276,7 @@
         for (const [k, entry] of localEntries) state.cells[k] = entry;
         state.inventory = Math.max(0, state.inventory - req);
         updateInventoryUI();
-        render();
+        scheduleRender();
         broadcastCells(cloudBatch);
 
         isSyncingBoard = true;
@@ -2267,7 +2298,8 @@
           excludedColors.clear();
         } finally {
           isSyncingBoard = false;
-          render();
+          isMutating = false;
+          scheduleRender();
         }
       }
 
@@ -2279,7 +2311,7 @@
         rawPhotoPixels = [];
         excludedColors.clear();
         document.getElementById('stampBar').style.display = 'none';
-        render();
+        scheduleRender();
       };
 
       const themeBtn = document.getElementById('btnTheme');
@@ -2288,7 +2320,7 @@
         const isDark = html.getAttribute('data-theme') === 'dark';
         html.setAttribute('data-theme', isDark ? 'light' : 'dark');
         themeBtn.textContent = isDark ? 'ليلي' : 'صباحي';
-        render();
+        scheduleRender();
       };
 
       window.openModal = (id) => { document.getElementById(id).style.display = 'flex'; };
