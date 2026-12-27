@@ -155,7 +155,7 @@
       box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
     }
 
-    .brand-wrap { display: flex; align-items: center; gap: 9px; }
+    .brand-wrap { display: flex; align-items: center; gap: 8px; }
 
     .logo-glow {
       width: 28px;
@@ -187,6 +187,36 @@
       background: rgba(16, 185, 129, 0.16);
       color: #10b981;
       border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .rank-pill {
+      font-family: 'Inter', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+      letter-spacing: 0.4px;
+    }
+
+    .rank-pill.tier-1 {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .rank-pill.tier-2 {
+      color: #eab308;
+      border-color: rgba(234, 179, 8, 0.45);
+      background: rgba(234, 179, 8, 0.14);
+    }
+
+    .rank-pill.vip {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.16);
     }
 
     .inv-group { display: flex; align-items: center; gap: 6px; }
@@ -708,6 +738,7 @@
       <div class="logo-glow">G1</div>
       <div class="brand-title"><strong>GRID1M</strong></div>
       <span class="live-pill" id="liveStatus">LIVE</span>
+      <span class="rank-pill" id="rankBadge">NO RANK</span>
     </div>
 
     <div class="inv-group">
@@ -865,6 +896,7 @@
       <div class="summary-card">
         <div>الاسم: <strong id="accFullName"></strong></div>
         <div>البريد: <strong id="accEmail"></strong></div>
+        <div>الرتبة: <strong id="accRank">NO RANK</strong></div>
         <div>المربعات المحفوظة: <strong id="accInv"></strong></div>
       </div>
       <div class="modal-buttons">
@@ -927,6 +959,12 @@
       const GRID_LIMIT = 1000000;
       const PIXELS_PER_DOLLAR = 5;
       const DEFAULT_REFUND_MS = 5 * 60 * 1000;
+      const RANK_RULES = {
+        TIER_1: { label: 'TIER 1', lockMs: 6 * 60 * 1000, monthly: 3, cls: 'tier-1' },
+        TIER_2: { label: 'TIER 2', lockMs: 8 * 60 * 1000, monthly: 5, cls: 'tier-2' },
+        VIP:    { label: 'VIP',    lockMs: 10 * 60 * 1000, monthly: 7, cls: 'vip' }
+      };
+
       const PALETTE_KEY = 'grid1m_palette_final_v1';
       const LOCK_STATE_KEY = 'grid1m_board_locked_v1';
       const BOARD_FETCH_LIMIT = 25000;
@@ -944,7 +982,7 @@
       let valVal = 0.45;
       let draggingSV = false;
 
-      const state = { inventory: 0, cells: {} };
+      const state = { inventory: 0, cells: {}, rankCode: null };
       let currentUser = null;
       let selectedPayMethod = 'card';
       let rtChannel = null;
@@ -979,7 +1017,31 @@
       const boardArea = document.getElementById('boardArea');
 
       function getRefundDurationMs() {
+        if (state.rankCode && RANK_RULES[state.rankCode]) {
+          return RANK_RULES[state.rankCode].lockMs;
+        }
         return DEFAULT_REFUND_MS;
+      }
+
+      function applyRankBadgeUI(rankCode) {
+        const badge = document.getElementById('rankBadge');
+        const accRank = document.getElementById('accRank');
+        badge.classList.remove('tier-1', 'tier-2', 'vip');
+
+        if (rankCode && RANK_RULES[rankCode]) {
+          const rule = RANK_RULES[rankCode];
+          badge.textContent = rule.label;
+          badge.classList.add(rule.cls);
+          accRank.textContent = rule.label;
+        } else {
+          badge.textContent = 'NO RANK';
+          accRank.textContent = 'NO RANK';
+        }
+      }
+
+      function currentMonthKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       }
 
       function scheduleRender() {
@@ -1286,6 +1348,15 @@
               }
             }
           })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'user_ranks' }, (payload) => {
+            if (currentUser && payload.new?.user_id === currentUser.id) {
+              state.rankCode = payload.new.rank_code || null;
+              applyRankBadgeUI(state.rankCode);
+            } else if (currentUser && payload.eventType === 'DELETE' && payload.old?.user_id === currentUser.id) {
+              state.rankCode = null;
+              applyRankBadgeUI(null);
+            }
+          })
           .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
               liveBadge.textContent = 'LIVE';
@@ -1326,6 +1397,8 @@
             }
           } else if (_event === 'SIGNED_OUT') {
             currentUser = null;
+            state.rankCode = null;
+            applyRankBadgeUI(null);
             applyUserHeader(null);
           }
         });
@@ -1359,6 +1432,27 @@
         }
       }
 
+      async function syncUserRankAndActivity(userId) {
+        if (!sb || !userId) return;
+        const { data: rankRow, error } = await sb
+          .from('user_ranks')
+          .select('rank_code,last_active_month')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (error) return;
+        state.rankCode = rankRow?.rank_code || null;
+        applyRankBadgeUI(state.rankCode);
+
+        const monthKey = currentMonthKey();
+        if (rankRow && rankRow.last_active_month !== monthKey) {
+          await sb
+            .from('user_ranks')
+            .update({ last_active_month: monthKey, updated_at: new Date().toISOString() })
+            .eq('user_id', userId);
+        }
+      }
+
       async function onUserAuthenticated(user) {
         currentUser = user;
         applyUserHeader(user);
@@ -1374,6 +1468,7 @@
           state.inventory = Number(prof.inventory);
         }
         updateInventoryUI();
+        await syncUserRankAndActivity(user.id);
       }
 
       function updateInventoryUI() {
@@ -1443,7 +1538,7 @@
           closeModal('modalPromo');
           return triggerGoogleLogin();
         }
-        const code = (document.getElementById('promoInput').value || '').trim();
+        const code = (document.getElementById('promoInput').value || '').trim().toUpperCase();
         if (!code) {
           msgEl.style.color = 'var(--danger)';
           msgEl.textContent = 'أدخل رمز الكوبون أولاً.';
@@ -1476,6 +1571,8 @@
       document.getElementById('btnSignOut').onclick = async () => {
         if (sb) await sb.auth.signOut();
         currentUser = null;
+        state.rankCode = null;
+        applyRankBadgeUI(null);
         closeModal('modalAccount');
         applyUserHeader(null);
       };
@@ -2332,6 +2429,7 @@
       };
 
       updateLockButtonUI();
+      applyRankBadgeUI(null);
       renderPaletteBar();
       updateInventoryUI();
       resize();
