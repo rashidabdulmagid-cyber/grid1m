@@ -155,7 +155,7 @@
       box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
     }
 
-    .brand-wrap { display: flex; align-items: center; gap: 8px; }
+    .brand-wrap { display: flex; align-items: center; gap: 9px; }
 
     .logo-glow {
       width: 28px;
@@ -187,36 +187,6 @@
       background: rgba(16, 185, 129, 0.16);
       color: #10b981;
       border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-
-    .rank-pill {
-      font-family: 'Inter', sans-serif;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      color: var(--text-sub);
-      border: 1px solid var(--border);
-      letter-spacing: 0.4px;
-    }
-
-    .rank-pill.tier-1 {
-      color: #10b981;
-      border-color: rgba(16, 185, 129, 0.45);
-      background: rgba(16, 185, 129, 0.14);
-    }
-
-    .rank-pill.tier-2 {
-      color: #eab308;
-      border-color: rgba(234, 179, 8, 0.45);
-      background: rgba(234, 179, 8, 0.14);
-    }
-
-    .rank-pill.vip {
-      color: #38bdf8;
-      border-color: rgba(56, 189, 248, 0.55);
-      background: rgba(56, 189, 248, 0.16);
     }
 
     .inv-group { display: flex; align-items: center; gap: 6px; }
@@ -382,6 +352,22 @@
       cursor: pointer;
       flex-shrink: 0;
       box-shadow: var(--glow);
+    }
+
+    .add-hex-btn {
+      width: 24px;
+      height: 22px;
+      padding: 0;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      color: var(--accent);
+      border: 1px solid var(--border-strong);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .coord-nav { display: flex; align-items: center; gap: 4px; font-size: 11px; flex-shrink: 0; }
@@ -633,6 +619,7 @@
       font-size: 13.5px;
       margin-bottom: 10px;
       outline: none;
+      font-family: 'Inter', sans-serif;
     }
 
     .levels-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
@@ -738,7 +725,6 @@
       <div class="logo-glow">G1</div>
       <div class="brand-title"><strong>GRID1M</strong></div>
       <span class="live-pill" id="liveStatus">LIVE</span>
-      <span class="rank-pill" id="rankBadge">NO RANK</span>
     </div>
 
     <div class="inv-group">
@@ -832,6 +818,19 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="modalAddHex">
+    <div class="modal-panel">
+      <h3>إضافة لون برقم Hex</h3>
+      <p>اكتب كود اللون مثل <code>#22c55e</code> أو <code>22c55e</code> لاختياره فوراً:</p>
+      <input type="text" id="hexColorInput" class="text-input" placeholder="#FF00AA" maxlength="7" autocomplete="off" />
+      <div class="status-msg" id="hexColorStatus"></div>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" id="btnApplyHexColor">اختيار اللون</button>
+        <button class="btn" onclick="closeModal('modalAddHex')">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="modalBuy">
     <div class="modal-panel">
       <h3>شراء مربعات (تسعيرة: 1$ = 5 مربعات)</h3>
@@ -896,7 +895,6 @@
       <div class="summary-card">
         <div>الاسم: <strong id="accFullName"></strong></div>
         <div>البريد: <strong id="accEmail"></strong></div>
-        <div>الرتبة: <strong id="accRank">NO RANK</strong></div>
         <div>المربعات المحفوظة: <strong id="accInv"></strong></div>
       </div>
       <div class="modal-buttons">
@@ -954,19 +952,17 @@
       const isPlaceholderUrl = !SUPABASE_URL || SUPABASE_URL.includes('example-project') || SUPABASE_URL.includes('supdbase.co');
       const isPlaceholderKey = !SUPABASE_ANON_KEY || /^X+$/i.test(SUPABASE_ANON_KEY);
       const hasCloudKeys = SUPABASE_URL.startsWith('https://') && !isPlaceholderUrl && SUPABASE_ANON_KEY.length > 10 && !isPlaceholderKey;
-      const sb = hasCloudKeys ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+      const sb = hasCloudKeys ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      }) : null;
 
       const GRID_LIMIT = 1000000;
       const PIXELS_PER_DOLLAR = 5;
       const DEFAULT_REFUND_MS = 5 * 60 * 1000;
-      const RANK_RULES = {
-        TIER_1: { label: 'TIER 1', lockMs: 6 * 60 * 1000, monthly: 3, cls: 'tier-1' },
-        TIER_2: { label: 'TIER 2', lockMs: 8 * 60 * 1000, monthly: 5, cls: 'tier-2' },
-        VIP:    { label: 'VIP',    lockMs: 10 * 60 * 1000, monthly: 7, cls: 'vip' }
-      };
-
       const PALETTE_KEY = 'grid1m_palette_final_v1';
       const LOCK_STATE_KEY = 'grid1m_board_locked_v1';
+      const BOARD_CACHE_KEY = 'grid1m_board_cache_v1';
+      const AUTH_HINT_KEY = 'grid1m_auth_hint_v1';
       const BOARD_FETCH_LIMIT = 25000;
 
       const defaultPalette = ['#ef4444', '#f97316', '#eab308', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ffffff'];
@@ -982,14 +978,14 @@
       let valVal = 0.45;
       let draggingSV = false;
 
-      const state = { inventory: 0, cells: {}, rankCode: null };
+      const state = { inventory: 0, cells: {} };
       let currentUser = null;
       let selectedPayMethod = 'card';
       let rtChannel = null;
-      let isSyncingBoard = false;
       let isMutating = false;
       let rafRenderId = null;
       let rtFlushTimer = null;
+      let cacheSaveTimer = null;
 
       let camX = 0;
       let camY = 0;
@@ -1016,32 +1012,38 @@
       const ctx = canvas.getContext('2d', { alpha: false });
       const boardArea = document.getElementById('boardArea');
 
-      function getRefundDurationMs() {
-        if (state.rankCode && RANK_RULES[state.rankCode]) {
-          return RANK_RULES[state.rankCode].lockMs;
-        }
-        return DEFAULT_REFUND_MS;
+      function normalizeHex(input) {
+        if (typeof input !== 'string') return null;
+        let s = input.trim();
+        if (!s.startsWith('#')) s = '#' + s;
+        if (!/^#[0-9a-fA-F]{6}$/.test(s)) return null;
+        return s.toLowerCase();
       }
 
-      function applyRankBadgeUI(rankCode) {
-        const badge = document.getElementById('rankBadge');
-        const accRank = document.getElementById('accRank');
-        badge.classList.remove('tier-1', 'tier-2', 'vip');
-
-        if (rankCode && RANK_RULES[rankCode]) {
-          const rule = RANK_RULES[rankCode];
-          badge.textContent = rule.label;
-          badge.classList.add(rule.cls);
-          accRank.textContent = rule.label;
-        } else {
-          badge.textContent = 'NO RANK';
-          accRank.textContent = 'NO RANK';
-        }
+      function isValidHex(hex) {
+        return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex);
       }
 
-      function currentMonthKey() {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      function saveBoardCache() {
+        if (cacheSaveTimer !== null) return;
+        cacheSaveTimer = setTimeout(() => {
+          cacheSaveTimer = null;
+          try {
+            const entries = Object.entries(state.cells).slice(-4000);
+            localStorage.setItem(BOARD_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+          } catch (_) {}
+        }, 300);
+      }
+
+      function loadBoardCache() {
+        try {
+          const raw = localStorage.getItem(BOARD_CACHE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.cells = parsed;
+          }
+        } catch (_) {}
       }
 
       function scheduleRender() {
@@ -1057,7 +1059,7 @@
         rtFlushTimer = setTimeout(() => {
           rtFlushTimer = null;
           scheduleRender();
-        }, 120);
+        }, 40);
       }
 
       function formatDollarPrice(pixelCount) {
@@ -1068,10 +1070,6 @@
         const n = Number(v);
         if (!Number.isSafeInteger(n) || n < 1 || n > max) return null;
         return n;
-      }
-
-      function isValidHex(hex) {
-        return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex);
       }
 
       function cssVar(name) {
@@ -1137,11 +1135,42 @@
           container.appendChild(sw);
         });
 
+        const addHexBtn = document.createElement('button');
+        addHexBtn.type = 'button';
+        addHexBtn.className = 'add-hex-btn';
+        addHexBtn.title = 'إضافة كود لون';
+        addHexBtn.textContent = '+';
+        addHexBtn.onclick = () => {
+          document.getElementById('hexColorInput').value = curColor.toUpperCase();
+          document.getElementById('hexColorStatus').textContent = '';
+          openModal('modalAddHex');
+        };
+        container.appendChild(addHexBtn);
+
         const specBtn = document.createElement('div');
         specBtn.className = 'spectrum-swatch';
         specBtn.onclick = openSpectrumEditor;
         container.appendChild(specBtn);
       }
+
+      document.getElementById('btnApplyHexColor').onclick = () => {
+        const raw = document.getElementById('hexColorInput').value;
+        const statusEl = document.getElementById('hexColorStatus');
+        const hex = normalizeHex(raw);
+        if (!hex) {
+          statusEl.style.color = 'var(--danger)';
+          statusEl.textContent = 'خطأ: أدخل كود لون صحيح بصيغة #RRGGBB مثل #22C55E.';
+          return;
+        }
+        if (!paletteColors.some(c => c.toLowerCase() === hex)) {
+          paletteColors.push(hex);
+          if (paletteColors.length > 16) paletteColors.shift();
+          localStorage.setItem(PALETTE_KEY, JSON.stringify(paletteColors));
+        }
+        curColor = hex;
+        renderPaletteBar();
+        closeModal('modalAddHex');
+      };
 
       function hsvToHex(h, s, v) {
         const c = v * s;
@@ -1244,12 +1273,15 @@
 
       document.getElementById('btnGoogleGate').onclick = triggerGoogleLogin;
 
-      function applyUserHeader(user) {
+      function applyUserHeader(user, allowGate = false) {
         const gate = document.getElementById('authGate');
         if (!user) {
-          gate.style.display = 'flex';
+          if (allowGate && localStorage.getItem(AUTH_HINT_KEY) !== '1') {
+            gate.style.display = 'flex';
+          }
           return;
         }
+        localStorage.setItem(AUTH_HINT_KEY, '1');
         gate.style.display = 'none';
         const fullName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'مستخدم';
         const avatarUrl = user.user_metadata?.avatar_url;
@@ -1278,7 +1310,7 @@
         if (!key || !isValidHex(row.color)) return null;
         return {
           key,
-          c: row.color,
+          c: row.color.toLowerCase(),
           ownerId: row.owner_id || null,
           refundUntil: Number(row.expires_at || 0)
         };
@@ -1293,6 +1325,7 @@
           : parsed.refundUntil;
 
         state.cells[parsed.key] = { c: parsed.c, ownerId: parsed.ownerId, refundUntil };
+        saveBoardCache();
       }
 
       function setupRealtimeChannel() {
@@ -1319,6 +1352,7 @@
                 document.getElementById('inspectorBox').style.display = 'none';
               }
             }
+            saveBoardCache();
             scheduleRealtimeRender();
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'board_cells' }, (payload) => {
@@ -1330,6 +1364,7 @@
                   activeCellKey = null;
                   document.getElementById('inspectorBox').style.display = 'none';
                 }
+                saveBoardCache();
                 scheduleRealtimeRender();
               }
             } else if (payload.new) {
@@ -1338,7 +1373,7 @@
             }
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, (payload) => {
-            if (currentUser && payload.new?.id === currentUser.id && !isSyncingBoard && !isMutating) {
+            if (currentUser && payload.new?.id === currentUser.id && !isMutating) {
               if (payload.new.inventory !== undefined) {
                 const dbInv = Number(payload.new.inventory);
                 if (Number.isFinite(dbInv) && dbInv >= 0 && dbInv !== state.inventory) {
@@ -1346,15 +1381,6 @@
                   updateInventoryUI();
                 }
               }
-            }
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'user_ranks' }, (payload) => {
-            if (currentUser && payload.new?.user_id === currentUser.id) {
-              state.rankCode = payload.new.rank_code || null;
-              applyRankBadgeUI(state.rankCode);
-            } else if (currentUser && payload.eventType === 'DELETE' && payload.old?.user_id === currentUser.id) {
-              state.rankCode = null;
-              applyRankBadgeUI(null);
             }
           })
           .subscribe((status) => {
@@ -1380,26 +1406,23 @@
         const { data: { session } } = await sb.auth.getSession();
         if (session?.user) {
           currentUser = session.user;
-          applyUserHeader(session.user);
+          applyUserHeader(session.user, false);
           await Promise.all([onUserAuthenticated(session.user), boardPromise]);
         } else {
-          applyUserHeader(null);
+          localStorage.removeItem(AUTH_HINT_KEY);
+          applyUserHeader(null, true);
           await boardPromise;
         }
 
         sb.auth.onAuthStateChange(async (_event, nextSession) => {
           if (nextSession?.user) {
-            if (!currentUser || currentUser.id !== nextSession.user.id) {
-              await onUserAuthenticated(nextSession.user);
-            } else {
-              currentUser = nextSession.user;
-              applyUserHeader(nextSession.user);
-            }
+            currentUser = nextSession.user;
+            applyUserHeader(nextSession.user, false);
+            await onUserAuthenticated(nextSession.user);
           } else if (_event === 'SIGNED_OUT') {
+            localStorage.removeItem(AUTH_HINT_KEY);
             currentUser = null;
-            state.rankCode = null;
-            applyRankBadgeUI(null);
-            applyUserHeader(null);
+            applyUserHeader(null, true);
           }
         });
       }
@@ -1428,34 +1451,14 @@
             map[parsed.key] = { c: parsed.c, ownerId: parsed.ownerId, refundUntil };
           }
           state.cells = map;
+          saveBoardCache();
           scheduleRender();
-        }
-      }
-
-      async function syncUserRankAndActivity(userId) {
-        if (!sb || !userId) return;
-        const { data: rankRow, error } = await sb
-          .from('user_ranks')
-          .select('rank_code,last_active_month')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (error) return;
-        state.rankCode = rankRow?.rank_code || null;
-        applyRankBadgeUI(state.rankCode);
-
-        const monthKey = currentMonthKey();
-        if (rankRow && rankRow.last_active_month !== monthKey) {
-          await sb
-            .from('user_ranks')
-            .update({ last_active_month: monthKey, updated_at: new Date().toISOString() })
-            .eq('user_id', userId);
         }
       }
 
       async function onUserAuthenticated(user) {
         currentUser = user;
-        applyUserHeader(user);
+        applyUserHeader(user, false);
         if (!sb) return;
 
         const { data: prof, error: profErr } = await sb
@@ -1468,7 +1471,6 @@
           state.inventory = Number(prof.inventory);
         }
         updateInventoryUI();
-        await syncUserRankAndActivity(user.id);
       }
 
       function updateInventoryUI() {
@@ -1570,11 +1572,10 @@
 
       document.getElementById('btnSignOut').onclick = async () => {
         if (sb) await sb.auth.signOut();
+        localStorage.removeItem(AUTH_HINT_KEY);
         currentUser = null;
-        state.rankCode = null;
-        applyRankBadgeUI(null);
         closeModal('modalAccount');
-        applyUserHeader(null);
+        applyUserHeader(null, true);
       };
 
       document.querySelectorAll('.pay-method-btn').forEach(btn => {
@@ -1975,20 +1976,20 @@
             }
             state.inventory += toDelete.length;
             updateInventoryUI();
+            saveBoardCache();
             scheduleRender();
             broadcastDeleteCells(toDelete);
 
-            isSyncingBoard = true;
             try {
               const res = await refundPixelsViaServer(toDelete);
               if (!res.ok) {
                 for (const [k, val] of prevSnapshot.entries()) state.cells[k] = val;
                 state.inventory = prevInv;
                 updateInventoryUI();
+                saveBoardCache();
                 alert(`تعذر إرجاع المربعات: ${res.error}`);
               }
             } finally {
-              isSyncingBoard = false;
               isMutating = false;
               scheduleRender();
             }
@@ -2038,7 +2039,7 @@
         }
 
         isMutating = true;
-        const refundUntil = now + getRefundDurationMs();
+        const refundUntil = now + DEFAULT_REFUND_MS;
         const prevCell = state.cells[k] || null;
         const prevInv = state.inventory;
         const row = { coord_key: k, x, y, color: curColor, owner_id: currentUser.id, expires_at: refundUntil };
@@ -2046,10 +2047,10 @@
         state.cells[k] = { c: curColor, ownerId: currentUser.id, refundUntil };
         state.inventory = Math.max(0, state.inventory - 1);
         updateInventoryUI();
+        saveBoardCache();
         scheduleRender();
         broadcastCells([row]);
 
-        isSyncingBoard = true;
         try {
           const res = await placePixelsViaServer([row]);
           if (!res.ok) {
@@ -2057,10 +2058,10 @@
             else delete state.cells[k];
             state.inventory = prevInv;
             updateInventoryUI();
+            saveBoardCache();
             alert(`تعذر وضع المربع: ${res.error}`);
           }
         } finally {
-          isSyncingBoard = false;
           isMutating = false;
           scheduleRender();
         }
@@ -2109,20 +2110,20 @@
         activeCellKey = null;
         document.getElementById('inspectorBox').style.display = 'none';
         updateInventoryUI();
+        saveBoardCache();
         scheduleRender();
         broadcastDeleteCells([delKey]);
 
-        isSyncingBoard = true;
         try {
           const res = await refundPixelsViaServer([delKey]);
           if (!res.ok) {
             state.cells[delKey] = prevCell;
             state.inventory = prevInv;
             updateInventoryUI();
+            saveBoardCache();
             alert(`تعذر إرجاع المربع: ${res.error}`);
           }
         } finally {
-          isSyncingBoard = false;
           isMutating = false;
           scheduleRender();
         }
@@ -2347,7 +2348,7 @@
         if (state.inventory < req) return;
         isMutating = true;
         const now = Date.now();
-        const refundUntil = now + getRefundDurationMs();
+        const refundUntil = now + DEFAULT_REFUND_MS;
         const cloudBatch = [];
         const localEntries = [];
         const prevSnapshot = new Map();
@@ -2373,10 +2374,10 @@
         for (const [k, entry] of localEntries) state.cells[k] = entry;
         state.inventory = Math.max(0, state.inventory - req);
         updateInventoryUI();
+        saveBoardCache();
         scheduleRender();
         broadcastCells(cloudBatch);
 
-        isSyncingBoard = true;
         try {
           const res = await placePixelsViaServer(cloudBatch);
           if (!res.ok) {
@@ -2386,6 +2387,7 @@
             }
             state.inventory = prevInv;
             updateInventoryUI();
+            saveBoardCache();
             alert(`تعذر تثبيت الصورة: ${res.error}`);
             return;
           }
@@ -2394,7 +2396,6 @@
           rawPhotoPixels = [];
           excludedColors.clear();
         } finally {
-          isSyncingBoard = false;
           isMutating = false;
           scheduleRender();
         }
@@ -2428,8 +2429,8 @@
         openModal('modalBuy');
       };
 
+      loadBoardCache();
       updateLockButtonUI();
-      applyRankBadgeUI(null);
       renderPaletteBar();
       updateInventoryUI();
       resize();
